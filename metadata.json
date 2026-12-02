@@ -1,0 +1,6 @@
+{
+  "name": "اسپرینت مالی | FinSprint",
+  "description": "شبیه‌ساز تعاملی اتاق فرمان سرمایه‌گذاری؛ در ۱۳ تصمیم سرنوشت‌ساز شخصیت مالی خود را بر پایه اقتصاد رفتاری کشف کن.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

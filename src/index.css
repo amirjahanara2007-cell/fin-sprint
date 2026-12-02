@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #040a08;
+    color: #ecfdf5;
+    overflow-x: hidden;
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.warroom-bg {
+  background-color: #040a08;
+  background-image:
+    radial-gradient(ellipse 75% 50% at 82% -5%, rgba(16, 185, 129, 0.16) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 45% at 10% 105%, rgba(5, 150, 105, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 45% 35% at 50% 45%, rgba(6, 78, 59, 0.14) 0%, transparent 70%),
+    linear-gradient(rgba(52, 211, 153, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(52, 211, 153, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 38px 38px, 38px 38px;
+}
+
+@keyframes caricatureSwagger {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-6px) rotate(-1.3deg) scale(1.018);
+  }
+  50% {
+    transform: translateY(-2px) rotate(0.7deg) scale(1.008);
+  }
+  75% {
+    transform: translateY(-7px) rotate(1.4deg) scale(1.022);
+  }
+}
+
+@keyframes spotlightSweep {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  45%, 100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+@keyframes orbitFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(4deg);
+  }
+}
+
+.animate-caricature-swagger {
+  animation: caricatureSwagger 5.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.animate-spotlight {
+  animation: spotlightSweep 4.8s ease-in-out infinite;
+}
+
+.animate-orbit-float {
+  animation: orbitFloat 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-caricature-swagger,
+  .animate-spotlight,
+  .animate-orbit-float {
+    animation: none !important;
+  }
+}
+
+/* Dark sovereign emerald scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #06110c;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.3);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(52, 211, 153, 0.55);
+}
