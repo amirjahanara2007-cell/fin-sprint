@@ -1,4 +1,4 @@
-export type GamePhase = 'title' | 'register' | 'playing' | 'feedback' | 'result';
+export type GamePhase = 'title' | 'register' | 'briefing' | 'playing' | 'feedback' | 'result';
 
 export type BehavioralAxis = 'risk' | 'independence' | 'horizon' | 'resilience';
 

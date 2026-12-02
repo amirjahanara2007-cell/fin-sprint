@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -11,15 +11,21 @@ import {
   VolumeX,
   Check,
   ShieldCheck,
+  Lock,
+  Pencil,
+  CheckCircle2,
+  Loader2,
 } from 'lucide-react';
 import { ASSOCIATION_CONFIG } from '../config/integration';
 import { normalizeDigits, validateRegistration } from '../game/engine';
-import type { PlayerProfile } from '../game/types';
+import type { PlayerProfile, StoredAttemptRecord } from '../game/types';
 import { AssociationLogo } from './AssociationLogo';
 import { soundEngine } from '../utils/soundEngine';
+import { lookupPreviousAttempt } from '../utils/sheetSync';
 
 interface RegistrationScreenProps {
-  onComplete: (profile: PlayerProfile) => Promise<void> | void;
+  onCompleteNew: (profile: PlayerProfile) => void;
+  onCompleteReturning: (record: StoredAttemptRecord, editedFullName?: string) => Promise<void> | void;
   onBack: () => void;
   onOpenScience: () => void;
   muted: boolean;
@@ -27,24 +33,60 @@ interface RegistrationScreenProps {
 }
 
 export function RegistrationScreen({
-  onComplete,
+  onCompleteNew,
+  onCompleteReturning,
   onBack,
   onOpenScience,
   muted,
   onToggleMute,
 }: RegistrationScreenProps) {
-  const [fullName, setFullName] = useState('');
   const [studentId, setStudentId] = useState('');
+  const [fullName, setFullName] = useState('');
   const [telegramOptIn, setTelegramOptIn] = useState(false);
+
+  const [checkingId, setCheckingId] = useState(false);
+  const [existingRecord, setExistingRecord] = useState<StoredAttemptRecord | null>(null);
+  const [editingName, setEditingName] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<{ fullName?: string; studentId?: string }>({});
 
-  const normalizedDigitsOnly = normalizeDigits(studentId).replace(/\D/g, '');
-  const digitCount = normalizedDigitsOnly.length;
+  const normalizedStudentId = normalizeDigits(studentId).replace(/\s+/g, '');
+  const digitsOnly = normalizedStudentId.replace(/\D/g, '');
+  const digitCount = digitsOnly.length;
+
+  // Automatically check if this 9-digit Student ID already has a registered/completed profile
+  useEffect(() => {
+    if (!/^\d{9}$/.test(normalizedStudentId)) {
+      setExistingRecord(null);
+      setEditingName(false);
+      setCheckingId(false);
+      return;
+    }
+
+    let cancelled = false;
+    setCheckingId(true);
+    void lookupPreviousAttempt(normalizedStudentId).then((found) => {
+      if (cancelled) return;
+      setCheckingId(false);
+      if (found) {
+        setExistingRecord(found);
+        setFullName(found.fullName);
+        setEditingName(false);
+        setErrors({});
+      } else {
+        setExistingRecord(null);
+        setEditingName(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [normalizedStudentId]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || checkingId) return;
 
     const result = validateRegistration(fullName, studentId);
     if (!result.valid) {
@@ -59,8 +101,20 @@ export function RegistrationScreen({
     setErrors({});
     setSubmitting(true);
     soundEngine.playExecutiveConfirm();
+
     try {
-      await onComplete({
+      // Double-check duplicate attempt on submit in case lookup was skipped
+      const record = existingRecord ?? (await lookupPreviousAttempt(result.sanitizedStudentId));
+      if (record) {
+        const nameChanged =
+          editingName && result.sanitizedFullName !== record.fullName
+            ? result.sanitizedFullName
+            : undefined;
+        await onCompleteReturning(record, nameChanged);
+        return;
+      }
+
+      onCompleteNew({
         fullName: result.sanitizedFullName,
         studentId: result.sanitizedStudentId,
         telegramOptIn,
@@ -70,6 +124,8 @@ export function RegistrationScreen({
       setSubmitting(false);
     }
   };
+
+  const isReturning = Boolean(existingRecord);
 
   return (
     <div className="min-h-screen w-full flex flex-col justify-between px-4 sm:px-6 lg:px-10 py-5 max-w-[1280px] mx-auto">
@@ -120,7 +176,6 @@ export function RegistrationScreen({
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
           className="w-full max-w-2xl bg-[#08140F]/95 border border-emerald-500/25 rounded-3xl p-6 sm:p-9 shadow-[0_32px_90px_-24px_rgba(16,185,129,0.28)] relative overflow-hidden"
         >
-          {/* Subtle top emerald prestige accent glow */}
           <div
             className="absolute -top-24 left-1/2 -translate-x-1/2 w-[420px] h-48 rounded-full pointer-events-none"
             style={{
@@ -139,56 +194,13 @@ export function RegistrationScreen({
                   حکم ورود به اتاق فرمان سرمایه
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                  هر دانشجو تنها یک‌بار در آزمون شرکت می‌کند؛ اگر قبلاً شرکت کرده‌ای، کارنامه‌ی قبلی‌ات نمایش داده می‌شود.
+                  شماره‌ی دانشجویی شناسه‌ی یکتای توست؛ اگر قبلاً شرکت کرده‌ای، نام و کارنامه‌ی قبلی‌ات به‌صورت خودکار بازیابی می‌شود.
                 </p>
               </div>
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
-              {/* Full Name (Persian only) */}
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <label
-                    htmlFor="player-fullname"
-                    className="block text-xs sm:text-sm font-bold text-slate-200"
-                  >
-                    نام و نام خانوادگی
-                  </label>
-                  <span className="text-[11px] text-emerald-400/85 font-medium">
-                    الزاماً با حروف فارسی
-                  </span>
-                </div>
-                <div className="relative">
-                  <User
-                    className="w-4 h-4 text-emerald-400/80 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="player-fullname"
-                    name="fullName"
-                    type="text"
-                    autoComplete="name"
-                    value={fullName}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: undefined }));
-                    }}
-                    placeholder="مثلاً: سهیل نادری"
-                    className={`w-full pr-10 pl-4 py-3.5 rounded-xl bg-[#040B08] border text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all ${
-                      errors.fullName
-                        ? 'border-rose-400/70 focus:ring-rose-400/30'
-                        : 'border-emerald-500/25 focus:border-emerald-400 focus:ring-emerald-500/25'
-                    }`}
-                  />
-                </div>
-                {errors.fullName && (
-                  <p role="alert" className="text-xs text-rose-300 mt-1.5 font-medium">
-                    {errors.fullName}
-                  </p>
-                )}
-              </div>
-
-              {/* Student ID (Exact 9 digits) */}
+              {/* 1. Student ID FIRST (Primary Identifier, Exact 9 digits) */}
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <label
@@ -197,17 +209,25 @@ export function RegistrationScreen({
                   >
                     شماره دانشجویی
                   </label>
-                  <span
-                    className={`text-[11px] font-mono-num font-bold ${
-                      digitCount === 9
-                        ? 'text-emerald-400'
-                        : digitCount > 9
-                          ? 'text-rose-300'
-                          : 'text-slate-400'
-                    }`}
-                  >
-                    {digitCount} / 9 رقم
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {editingName && (
+                      <span className="text-[11px] text-emerald-300 font-bold flex items-center gap-1">
+                        <Lock className="w-3 h-3" aria-hidden="true" />
+                        غیرقابل ویرایش
+                      </span>
+                    )}
+                    <span
+                      className={`text-[11px] font-mono-num font-bold ${
+                        digitCount === 9
+                          ? 'text-emerald-400'
+                          : digitCount > 9
+                            ? 'text-rose-300'
+                            : 'text-slate-400'
+                      }`}
+                    >
+                      {digitCount} / 9 رقم
+                    </span>
+                  </div>
                 </div>
                 <div className="relative">
                   <IdCard
@@ -221,18 +241,33 @@ export function RegistrationScreen({
                     inputMode="numeric"
                     maxLength={12}
                     dir="ltr"
+                    disabled={editingName}
                     value={studentId}
                     onChange={(e) => {
                       setStudentId(e.target.value);
                       if (errors.studentId) setErrors((prev) => ({ ...prev, studentId: undefined }));
                     }}
                     placeholder="401123456"
-                    className={`w-full pr-10 pl-4 py-3.5 rounded-xl bg-[#040B08] border text-sm text-right font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                    className={`w-full pr-10 pl-10 py-3.5 rounded-xl bg-[#040B08] border text-sm text-right font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all disabled:opacity-65 disabled:cursor-not-allowed ${
                       errors.studentId
                         ? 'border-rose-400/70 focus:ring-rose-400/30'
-                        : 'border-emerald-500/25 focus:border-emerald-400 focus:ring-emerald-500/25'
+                        : isReturning
+                          ? 'border-emerald-400/60 focus:ring-emerald-500/25'
+                          : 'border-emerald-500/25 focus:border-emerald-400 focus:ring-emerald-500/25'
                     }`}
                   />
+                  {checkingId && (
+                    <Loader2
+                      className="w-4 h-4 text-emerald-400 animate-spin absolute left-3.5 top-1/2 -translate-y-1/2"
+                      aria-label="در حال بررسی شماره دانشجویی"
+                    />
+                  )}
+                  {!checkingId && isReturning && (
+                    <CheckCircle2
+                      className="w-4 h-4 text-emerald-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                  )}
                 </div>
                 {errors.studentId && (
                   <p role="alert" className="text-xs text-rose-300 mt-1.5 font-medium">
@@ -241,71 +276,160 @@ export function RegistrationScreen({
                 )}
               </div>
 
-              {/* Strictly Optional Association Telegram Channel Invitation */}
-              <div className="bg-[#05100B] border border-emerald-500/18 rounded-2xl p-4 sm:p-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
-                      <Send className="w-4 h-4 text-emerald-300" aria-hidden="true" />
-                    </div>
+              {/* Returning Student Auto-Detected Notice */}
+              {isReturning && existingRecord && (
+                <div
+                  data-existing-found="true"
+                  className="bg-emerald-500/12 border border-emerald-400/35 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-start gap-2.5 text-xs text-emerald-100 leading-6">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-1" aria-hidden="true" />
                     <div>
-                      <div className="text-sm font-extrabold text-white">
-                        کانال تلگرام {ASSOCIATION_CONFIG.NAME}{' '}
-                        <span className="text-xs font-semibold text-emerald-400/90">(اختیاری)</span>
-                      </div>
-                      <p className="text-xs text-slate-400 mt-0.5 leading-5">
-                        عضویت در کانال کاملاً اختیاری است و برای شروع آزمون هیچ الزامی ندارد.
-                      </p>
+                      <strong className="font-black text-white block">
+                        پرونده‌ی قبلی برای این شماره دانشجویی پیدا شد
+                      </strong>
+                      نام ثبت‌شده‌ی شما به‌صورت خودکار وارد شد؛ بدون نیاز به تغییر می‌توانید مستقیم کارنامه‌ی قبلی را ببینید یا در صورت نیاز فقط نام را ویرایش کنید.
                     </div>
                   </div>
-
-                  <a
-                    href={ASSOCIATION_CONFIG.TELEGRAM_CHANNEL_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => {
-                      soundEngine.playCaricatureCue();
-                      setTelegramOptIn(true);
-                    }}
-                    className="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <span>مشاهده کانال تلگرام</span>
-                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
                 </div>
+              )}
 
-                <label className="flex items-center gap-2.5 pt-3 border-t border-emerald-500/10 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={telegramOptIn}
-                    onChange={(e) => {
-                      soundEngine.playHoverTick();
-                      setTelegramOptIn(e.target.checked);
-                    }}
-                    className="sr-only peer"
+              {/* 2. Full Name (Persian only; auto-filled & read-only for returning student with Edit Name button) */}
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label
+                    htmlFor="player-fullname"
+                    className="block text-xs sm:text-sm font-bold text-slate-200"
+                  >
+                    نام و نام خانوادگی
+                  </label>
+
+                  {isReturning ? (
+                    <button
+                      type="button"
+                      data-edit-name-btn="true"
+                      onClick={() => {
+                        soundEngine.playHoverTick();
+                        setEditingName((prev) => !prev);
+                        setErrors((prev) => ({ ...prev, fullName: undefined }));
+                      }}
+                      className="text-xs font-extrabold text-emerald-300 hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{editingName ? 'پایان ویرایش نام' : 'ویرایش نام'}</span>
+                    </button>
+                  ) : (
+                    <span className="text-[11px] text-emerald-400/85 font-medium">
+                      الزاماً با حروف فارسی
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <User
+                    className="w-4 h-4 text-emerald-400/80 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
                   />
-                  <span className="w-5 h-5 rounded-md border border-emerald-400/45 bg-[#040B08] peer-checked:bg-emerald-500 peer-checked:border-emerald-400 flex items-center justify-center transition-colors shrink-0">
-                    {telegramOptIn && <Check className="w-3.5 h-3.5 text-[#040B08] stroke-[3]" />}
-                  </span>
-                  <span className="text-xs text-slate-300">
-                    مایل به عضویت و دریافت اخبار کارگاه‌ها و رویدادهای انجمن هستم (کاملاً اختیاری)
-                  </span>
-                </label>
+                  <input
+                    id="player-fullname"
+                    name="fullName"
+                    type="text"
+                    autoComplete="name"
+                    readOnly={isReturning && !editingName}
+                    value={fullName}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: undefined }));
+                    }}
+                    placeholder="مثلاً: سهیل نادری"
+                    className={`w-full pr-10 pl-4 py-3.5 rounded-xl bg-[#040B08] border text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                      isReturning && !editingName ? 'opacity-90 border-emerald-400/35 bg-[#06130D]' : ''
+                    } ${
+                      errors.fullName
+                        ? 'border-rose-400/70 focus:ring-rose-400/30'
+                        : 'border-emerald-500/25 focus:border-emerald-400 focus:ring-emerald-500/25'
+                    }`}
+                  />
+                </div>
+                {errors.fullName && (
+                  <p role="alert" className="text-xs text-rose-300 mt-1.5 font-medium">
+                    {errors.fullName}
+                  </p>
+                )}
               </div>
+
+              {/* Strictly Optional Association Telegram Channel Invitation (for new participants) */}
+              {!isReturning && (
+                <div className="bg-[#05100B] border border-emerald-500/18 rounded-2xl p-4 sm:p-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                        <Send className="w-4 h-4 text-emerald-300" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-extrabold text-white">
+                          کانال تلگرام {ASSOCIATION_CONFIG.NAME}{' '}
+                          <span className="text-xs font-semibold text-emerald-400/90">(اختیاری)</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5 leading-5">
+                          عضویت در کانال کاملاً اختیاری است و برای شروع آزمون هیچ الزامی ندارد.
+                        </p>
+                      </div>
+                    </div>
+
+                    <a
+                      href={ASSOCIATION_CONFIG.TELEGRAM_CHANNEL_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        soundEngine.playCaricatureCue();
+                        setTelegramOptIn(true);
+                      }}
+                      className="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>مشاهده کانال تلگرام</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+
+                  <label className="flex items-center gap-2.5 pt-3 border-t border-emerald-500/10 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={telegramOptIn}
+                      onChange={(e) => {
+                        soundEngine.playHoverTick();
+                        setTelegramOptIn(e.target.checked);
+                      }}
+                      className="sr-only peer"
+                    />
+                    <span className="w-5 h-5 rounded-md border border-emerald-400/45 bg-[#040B08] peer-checked:bg-emerald-500 peer-checked:border-emerald-400 flex items-center justify-center transition-colors shrink-0">
+                      {telegramOptIn && <Check className="w-3.5 h-3.5 text-[#040B08] stroke-[3]" />}
+                    </span>
+                    <span className="text-xs text-slate-300">
+                      مایل به عضویت و دریافت اخبار کارگاه‌ها و رویدادهای انجمن هستم (کاملاً اختیاری)
+                    </span>
+                  </label>
+                </div>
+              )}
 
               {/* Submit CTA */}
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || checkingId}
                   className="w-full py-4 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03120B] font-black text-base transition-all active:scale-[0.985] shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
                 >
                   <span>
                     {submitting
-                      ? 'در حال بررسی سوابق و ثبت اطلاعات...'
-                      : 'تأیید و ورود به اتاق فرمان سرمایه'}
+                      ? 'در حال ثبت و بارگذاری...'
+                      : checkingId
+                        ? 'در حال بررسی شماره دانشجویی...'
+                        : isReturning
+                          ? editingName
+                            ? 'ذخیره نام جدید و مشاهده‌ی کارنامه'
+                            : 'مشاهده‌ی کارنامه‌ی ثبت‌شده'
+                          : 'تأیید و ورود به آموزش و داستان بازی'}
                   </span>
-                  {!submitting && <ArrowLeft className="w-5 h-5" aria-hidden="true" />}
+                  {!submitting && !checkingId && <ArrowLeft className="w-5 h-5" aria-hidden="true" />}
                 </button>
                 <p className="text-[11px] text-slate-400 mt-3 flex items-center justify-center gap-1.5 text-center">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400/80 shrink-0" aria-hidden="true" />

@@ -11,9 +11,11 @@ import type {
   PlayerProfile,
   SheetSyncStatus,
   SprintChoice,
+  StoredAttemptRecord,
 } from './game/types';
 import { TitleScreen } from './components/TitleScreen';
 import { RegistrationScreen } from './components/RegistrationScreen';
+import { BriefingScreen } from './components/BriefingScreen';
 import { CommandDesk } from './components/CommandDesk';
 import { ResultScreen } from './components/ResultScreen';
 import { ScienceModal } from './components/ScienceModal';
@@ -21,10 +23,10 @@ import { soundEngine } from './utils/soundEngine';
 import {
   buildSheetPayload,
   isGoogleSheetConfigured,
-  lookupPreviousAttempt,
   registerPlayerInSheet,
   saveCompletedAttemptLocally,
   submitToGoogleSheet,
+  updateStoredPlayerName,
 } from './utils/sheetSync';
 
 function shouldAutoStart(): boolean {
@@ -86,29 +88,69 @@ export default function App() {
     }));
   }, []);
 
-  const handleRegistrationComplete = useCallback(async (profile: PlayerProfile) => {
-    // 1. Check if this studentId already completed the test — block retakes and restore previous result!
-    const existingRecord = await lookupPreviousAttempt(profile.studentId);
-    if (existingRecord) {
-      submittedRunRef.current = true;
-      setIsReturningUser(true);
-      setRestoredMatch(existingRecord.match);
-      setSheetSyncStatus(isGoogleSheetConfigured() ? 'synced' : 'pending_config');
-      setState({
-        ...existingRecord.state,
-        phase: 'result',
-      });
-      return;
-    }
-
-    // 2. First-time participant: record registration immediately to Google Sheets (+ local backup) and begin!
+  const handleCompleteNewRegistration = useCallback((profile: PlayerProfile) => {
     submittedRunRef.current = false;
     setIsReturningUser(false);
     setRestoredMatch(null);
     setSheetSyncStatus('idle');
     void registerPlayerInSheet(profile);
-    setState(createInitialGameState(true, profile));
+    // Enter rich 3-chapter Story & Tutorial Briefing before Sprint 1
+    setState({
+      ...createInitialGameState(true, profile),
+      phase: 'briefing',
+    });
   }, []);
+
+  const handleCompleteReturningRegistration = useCallback(
+    async (record: StoredAttemptRecord, editedFullName?: string) => {
+      submittedRunRef.current = true;
+      setIsReturningUser(true);
+
+      let activeRecord = record;
+      if (editedFullName && editedFullName !== record.fullName) {
+        setSheetSyncStatus('syncing');
+        const { updatedRecord, syncStatus } = await updateStoredPlayerName(record, editedFullName);
+        activeRecord = updatedRecord;
+        setSheetSyncStatus(syncStatus);
+      } else {
+        setSheetSyncStatus(isGoogleSheetConfigured() ? 'synced' : 'pending_config');
+      }
+
+      setRestoredMatch(activeRecord.match);
+      setState({
+        ...activeRecord.state,
+        phase: 'result',
+      });
+    },
+    [],
+  );
+
+  const handleStartMissionFromBriefing = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      phase: 'playing',
+    }));
+  }, []);
+
+  const handleUpdatePlayerNameOnResult = useCallback(
+    async (newFullName: string) => {
+      if (!matchResult || !state.player) return;
+      const baseRecord: StoredAttemptRecord = {
+        studentId: state.player.studentId,
+        fullName: state.player.fullName,
+        telegramOptIn: state.player.telegramOptIn,
+        completedAt: new Date().toISOString(),
+        state,
+        match: matchResult,
+      };
+      setSheetSyncStatus('syncing');
+      const { updatedRecord, syncStatus } = await updateStoredPlayerName(baseRecord, newFullName);
+      setRestoredMatch(updatedRecord.match);
+      setState(updatedRecord.state);
+      setSheetSyncStatus(syncStatus);
+    },
+    [state, matchResult],
+  );
 
   const handleSelectChoice = useCallback((choice: SprintChoice) => {
     setState((prev) => applyChoiceToState(prev, choice));
@@ -150,8 +192,19 @@ export default function App() {
 
       {state.phase === 'register' && (
         <RegistrationScreen
-          onComplete={handleRegistrationComplete}
+          onCompleteNew={handleCompleteNewRegistration}
+          onCompleteReturning={handleCompleteReturningRegistration}
           onBack={handleExitToTitle}
+          onOpenScience={() => setScienceOpen(true)}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+        />
+      )}
+
+      {state.phase === 'briefing' && (
+        <BriefingScreen
+          player={state.player}
+          onStartMission={handleStartMissionFromBriefing}
           onOpenScience={() => setScienceOpen(true)}
           muted={muted}
           onToggleMute={handleToggleMute}
@@ -176,6 +229,7 @@ export default function App() {
           match={matchResult}
           sheetSyncStatus={sheetSyncStatus}
           isReturningUser={isReturningUser}
+          onUpdatePlayerName={handleUpdatePlayerNameOnResult}
           onNewPlayer={handleNewPlayer}
           onOpenScience={() => setScienceOpen(true)}
           muted={muted}

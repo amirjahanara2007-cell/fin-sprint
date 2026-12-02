@@ -239,3 +239,38 @@ export async function submitToGoogleSheet(
     return 'error';
   }
 }
+
+/**
+ * Updates only the full name for an existing completed studentId (studentId remains immutable),
+ * updating both local cache and the student's existing row in Google Sheets.
+ */
+export async function updateStoredPlayerName(
+  record: StoredAttemptRecord,
+  newFullName: string,
+): Promise<{ updatedRecord: StoredAttemptRecord; syncStatus: SheetSyncStatus }> {
+  const cleanedName = newFullName.replace(/\s+/g, ' ').trim();
+  const updatedState: GameState = {
+    ...record.state,
+    phase: 'result',
+    player: record.state.player
+      ? { ...record.state.player, fullName: cleanedName }
+      : {
+          fullName: cleanedName,
+          studentId: record.studentId,
+          telegramOptIn: record.telegramOptIn,
+          registeredAt: record.completedAt,
+        },
+  };
+
+  const updatedRecord: StoredAttemptRecord = {
+    ...record,
+    fullName: cleanedName,
+    state: updatedState,
+  };
+
+  saveCompletedAttemptLocally(updatedState, updatedRecord.match);
+  const payload = buildSheetPayload(updatedState, updatedRecord.match);
+  const syncStatus = await submitToGoogleSheet(payload, updatedRecord);
+  return { updatedRecord, syncStatus };
+}
+

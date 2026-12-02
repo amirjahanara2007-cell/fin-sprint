@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اسپرینت مالی | FinSprint — شخصیت مالی تو در ۱۳ تصمیم</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Vazirmatn', sans-serif;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(6, 182, 212, 0.1) 0%, transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(139, 92, 246, 0.1) 0%, transparent 42%),
+        linear-gradient(rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.25); }
+      50% { box-shadow: 0 0 30px rgba(6, 182, 212, 0.45); }
+    }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes floatDelta {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-22px) scale(1.12); }
+    }
+
+    .animate-float { animation: floatSlow 3.4s ease-in-out infinite; }
+    .animate-glow { animation: pulseGlow 3s infinite; }
+    .animate-card { animation: cardEnter 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .delta-badge {
+      position: absolute;
+      top: -14px;
+      left: 10px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      pointer-events: none;
+      animation: floatDelta 1.35s ease-out forwards;
+      z-index: 50;
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .choice-btn {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .choice-btn:hover {
+      transform: translateY(-2px);
+      border-color: rgba(6, 182, 212, 0.65);
+      background: rgba(30, 41, 59, 0.96);
+    }
+    .choice-btn:active {
+      transform: scale(0.985);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-5">
+
+  <!-- کانتینر اصلی اپلیکیشن -->
+  <div id="app" class="w-full max-w-lg mx-auto flex flex-col min-h-[93vh] justify-between">
+
+    <!-- هدر برند ثابت در بالای صفحه (صفحه شروع و نتیجه) -->
+    <nav id="brand-navbar" class="flex items-center justify-between glass-card rounded-2xl px-4 py-3 mb-4 border border-slate-700/60 shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black text-base shadow-md shadow-cyan-500/20">
+          FS
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-black text-white text-sm sm:text-base tracking-tight">اسپرینت مالی</span>
+            <span class="text-[11px] font-mono font-bold text-cyan-400 bg-cyan-950/70 px-1.5 py-0.5 rounded border border-cyan-700/40">FinSprint</span>
+          </div>
+          <p class="text-[11px] text-slate-400">شخصیت مالی تو در ۱۳ تصمیم</p>
+        </div>
+      </div>
+
+      <button onclick="openScienceModal()" class="text-xs font-bold text-violet-300 hover:text-white bg-violet-950/70 hover:bg-violet-900/80 border border-violet-500/40 px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer">
+        <span>🧬</span>
+        <span>مبنای علمی</span>
+      </button>
+    </nav>
+
+    <!-- نوار وضعیت حین بازی (HUD) -->
+    <header id="hud" class="hidden glass-card rounded-2xl p-3.5 mb-4 shadow-xl border border-slate-700/60 sticky top-2 z-30">
+      <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+        <div class="flex items-center gap-2">
+          <span class="font-black text-white text-xs">اسپرینت مالی</span>
+          <span id="sprint-label" class="font-bold text-cyan-400 bg-cyan-950/70 px-2.5 py-0.5 rounded-lg border border-cyan-800/50">اسپرینت ۱ از ۱۳</span>
+        </div>
+        <button onclick="openScienceModal()" class="text-[11px] text-violet-300 hover:text-violet-200 underline cursor-pointer">
+          مبنای علمی
+        </button>
+      </div>
+
+      <!-- نوار پیشرفت ۱۳ اسپرینت -->
+      <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mb-3.5">
+        <div id="sprint-progress" class="bg-gradient-to-l from-emerald-400 via-cyan-400 to-violet-500 h-full transition-all duration-500" style="width: 7.7%"></div>
+      </div>
+
+      <!-- شاخص‌های Runway و System Stability -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- بودجه نقد (Runway) -->
+        <div class="relative bg-slate-900/90 border border-slate-700/70 rounded-xl p-2.5 flex items-center justify-between">
+          <div id="runway-delta-container"></div>
+          <div>
+            <div class="text-[11px] text-slate-400">بودجه نقد (Runway)</div>
+            <div class="flex items-baseline gap-1 mt-0.5">
+              <span id="runway-val" class="text-lg font-black text-emerald-400 font-mono" dir="ltr">100</span>
+              <span class="text-xs text-slate-400">میلیون</span>
+            </div>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+        </div>
+
+        <!-- پایداری سیستم (System Stability) -->
+        <div class="relative bg-slate-900/90 border border-slate-700/70 rounded-xl p-2.5 flex flex-col justify-between">
+          <div id="stability-delta-container"></div>
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] text-slate-400">پایداری سیستم</div>
+            <span id="stability-val" class="text-sm font-black text-amber-400 font-mono">50%</span>
+          </div>
+          <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
+            <div id="stability-bar" class="bg-gradient-to-l from-amber-400 to-cyan-400 h-full transition-all duration-500" style="width: 50%"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ۱. صفحه اینتروی داستانی ۵ اسلایدی -->
+    <main id="intro-screen" class="glass-card rounded-3xl p-5 sm:p-7 text-center my-auto shadow-2xl border border-slate-700/70 animate-card flex flex-col justify-between min-h-[520px]">
+      
+      <!-- نقاط پیشرفت اسلایدها و دکمه رد کردن -->
+      <div class="flex items-center justify-between mb-3">
+        <div id="intro-dots" class="flex items-center gap-1.5"></div>
+        <button onclick="startGame()" class="text-xs text-slate-400 hover:text-cyan-400 transition-colors px-2.5 py-1 rounded-lg bg-slate-900/70 border border-slate-800 cursor-pointer">
+          رد کردن اینترو ⏭️
+        </button>
+      </div>
+
+      <!-- محتوای اسلاید فعلی -->
+      <div id="intro-slide-content" class="flex-1 flex flex-col justify-center items-center my-2">
+        <div id="intro-svg" class="w-60 h-40 mx-auto mb-4 animate-float flex items-center justify-center"></div>
+
+        <div id="intro-tag" class="inline-block px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-violet-300 text-xs font-bold mb-2.5">
+          فصل صفر: نقطه شروع
+        </div>
+
+        <h1 id="intro-title" class="text-xl sm:text-2xl font-black text-white tracking-tight mb-3">
+          شروع مسیر در اسپرینت مالی
+        </h1>
+
+        <p id="intro-desc" class="text-slate-300 text-xs sm:text-sm leading-7 mb-4 px-1">
+          توضیحات اسلاید اینجا قرار می‌گیرد.
+        </p>
+
+        <div id="intro-metaphor-box" class="hidden w-full bg-slate-900/85 border border-slate-700/80 rounded-2xl p-3.5 text-right text-xs text-slate-300 leading-6 mb-2">
+          <div class="font-bold text-cyan-400 mb-1 flex items-center gap-1.5">
+            <span>⚙️ در دنیای مهندسی و تصمیم‌گیری:</span>
+          </div>
+          <p id="intro-metaphor-text"></p>
+        </div>
+      </div>
+
+      <!-- دکمه‌های ناوبری اینترو -->
+      <div class="flex items-center gap-3 mt-4 pt-3 border-t border-slate-800/80">
+        <button id="intro-prev-btn" onclick="prevIntroSlide()" class="hidden py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition-all cursor-pointer">
+          → قبلی
+        </button>
+        <button id="intro-next-btn" onclick="nextIntroSlide()" class="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-l from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-cyan-500/20 transition-all active:scale-95 animate-glow cursor-pointer">
+          ادامه داستان ←
+        </button>
+      </div>
+    </main>
+
+    <!-- ۲. صفحه کارت‌های داستانی (۱۳ اسپرینت) -->
+    <main id="game-screen" class="hidden flex-col flex-1 justify-between">
+      <div id="story-card" class="glass-card rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-700/70 animate-card flex flex-col justify-between flex-1">
+        
+        <div>
+          <!-- تصویرسازی اختصاصی هر اسپرینت -->
+          <div id="scene-illustration" class="w-full h-36 sm:h-40 bg-slate-900/90 rounded-2xl border border-slate-800 mb-4 flex items-center justify-center overflow-hidden relative">
+          </div>
+
+          <!-- عنوان و روایت اسپرینت -->
+          <div class="flex items-center gap-2 mb-2">
+            <span id="sprint-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">اسپرینت ۱</span>
+            <h2 id="sprint-title" class="text-lg sm:text-xl font-extrabold text-white">عنوان اسپرینت</h2>
+          </div>
+
+          <p id="sprint-story" class="text-slate-300 text-sm sm:text-[15px] leading-7 mb-5">
+            متن داستان اینجا قرار می‌گیرد...
+          </p>
+        </div>
+
+        <!-- گزینه‌های سه‌گانه -->
+        <div id="choices-container" class="space-y-2.5 mt-auto"></div>
+
+      </div>
+    </main>
+
+    <!-- ۳. کارت بازخورد آنی (Instant Feedback Modal) -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div id="feedback-card" class="glass-card w-full max-w-md rounded-3xl p-6 text-center border border-slate-600/70 shadow-2xl animate-card">
+        
+        <div id="feedback-icon" class="w-24 h-24 mx-auto mb-3 flex items-center justify-center"></div>
+
+        <div class="text-xs font-mono text-cyan-400 mb-1">FINSPRINT_TELEMETRY // LOG</div>
+        <h3 id="feedback-headline" class="text-lg font-black text-white mb-3">گزارش وضعیت تصمیم</h3>
+
+        <!-- بج‌های تغییر منابع -->
+        <div id="feedback-deltas" class="flex items-center justify-center gap-3 mb-4"></div>
+
+        <!-- متن بازخورد تیز و طنز مهندسی -->
+        <div class="bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 mb-5 text-slate-200 text-sm leading-7">
+          <p id="feedback-text">متن بازخورد اینجا نمایش داده می‌شود.</p>
+        </div>
+
+        <button onclick="nextSprint()" id="next-btn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-l from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-slate-950 font-black text-base shadow-lg shadow-emerald-500/20 transition-all active:scale-95 cursor-pointer">
+          اسپرینت بعدی ←
+        </button>
+      </div>
+    </div>
+
+    <!-- ۴. صفحه نتیجه نهایی و کارت قابل دانلود -->
+    <main id="result-screen" class="hidden flex-col space-y-4 animate-card pb-6">
+      
+      <!-- کارت گرافیکی آماده رندر با html2canvas -->
+      <div id="shareable-card" class="bg-[#0d1322] rounded-3xl p-5 sm:p-6 border-2 border-cyan-500/40 shadow-2xl relative overflow-hidden">
+        <!-- تزئینات پس‌زمینه کارت -->
+        <div class="absolute -top-24 -left-24 w-48 h-48 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-violet-500/15 rounded-full blur-2xl pointer-events-none"></div>
+
+        <!-- هدر کارت خروجی -->
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950 font-black text-xs flex items-center justify-center">FS</span>
+            <span class="text-xs font-black text-white">اسپرینت مالی | FinSprint</span>
+          </div>
+          <span id="match-badge" class="text-[11px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-500/40 px-2.5 py-0.5 rounded-full">
+            تطابق ۹۲٪
+          </span>
+        </div>
+
+        <!-- معرفی شخصیت واقعی + برچسب علمی پومپین -->
+        <div class="flex items-center gap-4 mb-4">
+          <div id="persona-avatar" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-900 border-2 border-cyan-400/50 flex-shrink-0 flex items-center justify-center p-2 shadow-lg">
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-[11px] text-slate-400 mb-0.5">شخصیت مالی هم‌تراز تو:</div>
+            <h2 id="persona-name" class="text-lg sm:text-xl font-black text-white leading-snug">جنسن هوانگ</h2>
+            <div id="persona-badge" class="inline-block mt-1 px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+              معمار زیرساخت‌های صبور
+            </div>
+            <div class="mt-1.5">
+              <span id="pompian-bit-badge" class="inline-block text-[10px] font-mono font-bold text-violet-300 bg-violet-950/90 border border-violet-500/40 px-2 py-0.5 rounded-md">
+                Pompian BIT: Independent
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- نمودار راداری ۴ بعدی SVG (کاملاً تیز و بدون تاری در خروجی PNG) -->
+        <div class="bg-slate-950/80 rounded-2xl p-3 border border-slate-800/90 mb-4 flex flex-col items-center">
+          <div class="text-[11px] text-slate-400 mb-1 font-bold">پروفایل ۴ بعدی تصمیم‌گیری در ۱۳ اسپرینت</div>
+          <div id="radar-svg-container" class="w-full max-w-[270px] h-[215px] flex items-center justify-center"></div>
+
+          <!-- ۴ عدد کلیدی محورها -->
+          <div class="grid grid-cols-2 gap-2 w-full mt-2 text-xs">
+            <div class="bg-slate-900/95 px-3 py-2 rounded-xl border border-slate-800 flex items-center justify-between">
+              <span class="text-slate-300 font-medium">🔥 جسارت ریسک</span>
+              <span id="card-stat-risk" class="font-black text-rose-400 font-mono">70%</span>
+            </div>
+            <div class="bg-slate-900/95 px-3 py-2 rounded-xl border border-slate-800 flex items-center justify-between">
+              <span class="text-slate-300 font-medium">🧭 استقلال فکری</span>
+              <span id="card-stat-ind" class="font-black text-cyan-400 font-mono">80%</span>
+            </div>
+            <div class="bg-slate-900/95 px-3 py-2 rounded-xl border border-slate-800 flex items-center justify-between">
+              <span class="text-slate-300 font-medium">⏳ افق بلندمدت</span>
+              <span id="card-stat-hor" class="font-black text-emerald-400 font-mono">85%</span>
+            </div>
+            <div class="bg-slate-900/95 px-3 py-2 rounded-xl border border-slate-800 flex items-center justify-between">
+              <span class="text-slate-300 font-medium">🛡️ پادشکنندگی</span>
+              <span id="card-stat-res" class="font-black text-violet-400 font-mono">75%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- تحلیل شخصیت -->
+        <p id="persona-desc" class="text-slate-200 text-xs sm:text-sm leading-7 mb-3.5">
+          توضیحات شخصیت اینجا قرار می‌گیرد.
+        </p>
+
+        <!-- نقطه کور مالی (Blind Spot) -->
+        <div class="bg-amber-950/50 border border-amber-500/40 rounded-2xl p-3 mb-3.5">
+          <div class="text-amber-400 font-bold text-xs mb-1">⚠️ نقطه کور مالی و مهندسی (Blind Spot):</div>
+          <p id="persona-blindspot" class="text-amber-100/90 text-xs leading-6">
+            هشدار نقطه کور اینجا نمایش داده می‌شود.
+          </p>
+        </div>
+
+        <!-- وضعیت نهایی منابع -->
+        <div class="flex items-center justify-between bg-slate-900/95 rounded-xl px-3.5 py-2.5 border border-slate-800 text-xs">
+          <div>
+            <span class="text-slate-400">بودجه نهایی: </span>
+            <strong id="final-runway" class="text-emerald-400 font-mono text-sm" dir="ltr">120M</strong>
+          </div>
+          <div>
+            <span class="text-slate-400">پایداری سیستم: </span>
+            <strong id="final-stability" class="text-cyan-400 font-mono text-sm">85%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- دکمه‌های دانلود تصویر PNG، مبنای علمی و تکرار بازی -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="download-btn" onclick="downloadResultPNG()" class="py-3.5 px-4 rounded-2xl bg-gradient-to-l from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-slate-950 font-black text-sm shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95">
+          <span>📸 دانلود کارت نتیجه (PNG)</span>
+        </button>
+        <button onclick="openScienceModal()" class="py-3.5 px-4 rounded-2xl bg-violet-950/80 hover:bg-violet-900/80 border border-violet-500/40 text-violet-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95">
+          <span>🧬 مبنای علمی و رفرنس‌ها</span>
+        </button>
+      </div>
+
+      <button onclick="resetGame()" class="w-full py-3 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all">
+        <span>🔄 تکرار دوباره ۱۳ اسپرینت</span>
+      </button>
+
+      <!-- بخش تحلیل علمی تفصیلی ۴ شاخص (خارج از کارت تصویر تا کارت خوش‌فرم بماند) -->
+      <section class="glass-card rounded-3xl p-5 border border-slate-700/70 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <h3 class="text-sm font-black text-white">📊 کالبدشکافی علمی امتیازهای تو</h3>
+          <span class="text-[11px] font-mono text-slate-400">Grable-Lytton & BITs</span>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-bold text-rose-400">🔥 جسارت و تحمل ریسک (Risk Tolerance)</span>
+              <span id="detail-risk" class="font-black text-rose-400 font-mono">70%</span>
+            </div>
+            <p class="text-slate-300 leading-6 mb-1.5">میزان تمایل تو به پذیرش عدم قطعیت و نوسان برای دستیابی به بازده‌های بالاتر به جای ماندن در حاشیه امن.</p>
+            <div class="text-[10px] font-mono text-slate-400">مرجع: مقیاس ۱۳ آیتمی گرابل و لیتون (Grable & Lytton, 1999)</div>
+          </div>
+
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-bold text-cyan-400">🧭 استقلال فکری (Epistemic Independence)</span>
+              <span id="detail-ind" class="font-black text-cyan-400 font-mono">80%</span>
+            </div>
+            <p class="text-slate-300 leading-6 mb-1.5">مقاومت در برابر اثر گله‌ای (Herding)، ترس از جا ماندن (FOMO) و تصمیم‌گیری مستقل در برابر هیجان جمع.</p>
+            <div class="text-[10px] font-mono text-slate-400">مرجع: چارچوب سوگیری‌های رفتاری مایکل پومپین (Pompian, 2012)</div>
+          </div>
+
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-bold text-emerald-400">⏳ افق بلندمدت (Intertemporal Horizon)</span>
+              <span id="detail-hor" class="font-black text-emerald-400 font-mono">85%</span>
+            </div>
+            <p class="text-slate-300 leading-6 mb-1.5">غلبه بر تنزیل هذلولوی (ترجیح لذت فوری) و سرمایه‌گذاری روی رشد مرکب، مهارت و دارایی‌های مولد.</p>
+            <div class="text-[10px] font-mono text-slate-400">مرجع: انتخاب بین‌زمانی ریچارد تیلر (Thaler, 1981)</div>
+          </div>
+
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800">
+            <div class="flex justify-between items-center mb-1">
+              <span class="font-bold text-violet-400">🛡️ پادشکنندگی و مدیریت زیان (Antifragility)</span>
+              <span id="detail-res" class="font-black text-violet-400 font-mono">75%</span>
+            </div>
+            <p class="text-slate-300 leading-6 mb-1.5">کاهش سوگیری زیان‌گریزی (Loss Aversion) و توانایی تبدیل شوک‌های بازار و تغییر شرایط به فرصت یادگیری و رشد.</p>
+            <div class="text-[10px] font-mono text-slate-400">مرجع: نظریه چشم‌انداز کانمن و تورسکی (1979) و نسیم طالب (2012)</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ۵. مودال مبنای علمی و رفرنس‌های آکادمیک -->
+    <div id="science-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="glass-card w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-3xl p-5 sm:p-6 border border-violet-500/40 shadow-2xl animate-card text-right">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🧬</span>
+            <h3 class="text-base sm:text-lg font-black text-white">مبنای علمی و رفرنس‌های آکادمیک</h3>
+          </div>
+          <button onclick="closeScienceModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer">
+            ✕
+          </button>
+        </div>
+
+        <p class="text-xs sm:text-sm text-slate-300 leading-7 mb-4">
+          <strong>اسپرینت مالی (FinSprint)</strong> یک بازی شبیه‌ساز تصمیم‌گیری است که سناریوهای آن به صورت مستقیم بر پایه پرسش‌نامه‌ها و نظریه‌های استاندارد <strong>اقتصاد رفتاری (Behavioral Finance)</strong> طراحی شده‌اند تا بدون درگیر کردن ذهن در محاسبات خشک، رفتار واقعی تو را در مواجهه با ریسک بسنجد:
+        </p>
+
+        <div class="space-y-3 text-xs">
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800">
+            <div class="font-bold text-cyan-400 mb-1">۱. مقیاس ۱۳ سوالی تحمل ریسک گرابل و لیتون (۱۹۹۹)</div>
+            <p class="text-slate-300 leading-6 mb-1.5">هر ۱۳ اسپرینت بازی دقیقاً معادل یکی از ۱۳ سناریوی استاندارد این آزمون بین‌المللی است که میزان ریسک‌پذیری در موقعیت‌های سرمایه‌گذاری، شغلی، تورمی و افت بازار را اندازه‌گیری می‌کند.</p>
+            <div class="text-[10px] font-mono text-slate-400 dir-ltr text-left">Grable, J., & Lytton, R. H. (1999). Financial risk tolerance revisited: the development of a risk assessment instrument. Financial Services Review, 8(3), 163-181.</div>
+          </div>
+
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800">
+            <div class="font-bold text-violet-400 mb-1">۲. چارچوب تیپ‌های سرمایه‌گذار پومپین (BITs)</div>
+            <p class="text-slate-300 leading-6 mb-1.5">در پایان بازی، الگوی تصمیم‌های تو در چهار تیپ علمی دسته‌بندی می‌شود: <strong>Preserver</strong> (محافظه‌کار)، <strong>Follower</strong> (پیرو روند)، <strong>Independent</strong> (مستقل تحلیلی) و <strong>Accumulator</strong> (انباشت‌گر جسور).</p>
+            <div class="text-[10px] font-mono text-slate-400 dir-ltr text-left">Pompian, M. M. (2012). Behavioral Finance and Wealth Management (2nd ed.). John Wiley & Sons.</div>
+          </div>
+
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800">
+            <div class="font-bold text-emerald-400 mb-1">۳. نظریه چشم‌انداز و ضریب زیان‌گریزی (کانمن و تورسکی)</div>
+            <p class="text-slate-300 leading-6 mb-1.5">بررسی واکنش انسان به ضرر؛ تحقیقات نشان می‌دهد درد روانی از دست دادن پول حدود ۲ برابر لذت به دست آوردن همان مقدار پول است.</p>
+            <div class="text-[10px] font-mono text-slate-400 dir-ltr text-left">Kahneman, D., & Tversky, A. (1979). Prospect Theory: An Analysis of Decision under Risk. Econometrica, 47(2), 263-291.</div>
+          </div>
+
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800">
+            <div class="font-bold text-amber-400 mb-1">۴. تنزیل زمانی تیلر و پادشکنندگی نسیم طالب</div>
+            <p class="text-slate-300 leading-6 mb-1.5">سنجش صبر استراتژیک در برابر پاداش فوری (Thaler, 1981) و توانایی استفاده از نوسان و شوک‌ها به عنوان سوخت رشد (Taleb, 2012).</p>
+            <div class="text-[10px] font-mono text-slate-400 dir-ltr text-left">Thaler, R. H. (1981). Economics Letters | Taleb, N. N. (2012). Antifragile. Random House.</div>
+          </div>
+        </div>
+
+        <button onclick="closeScienceModal()" class="w-full mt-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer">
+          متوجه شدم، بازگشت ←
+        </button>
+      </div>
+    </div>
+
+    <!-- فوتر -->
+    <footer class="text-center text-[11px] text-slate-500 mt-4">
+      اسپرینت مالی (FinSprint) | طراحی‌شده بر پایه اقتصاد رفتاری و مقیاس Grable-Lytton
+    </footer>
+  </div>
+
+  <!-- نوتیفیکیشن وضعیت دانلود (Toast) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    کارت نتیجه با کیفیت بالا دانلود شد! ✅
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * ۰. اسلایدهای اینتروی داستانی و مفهومی (۵ اسلاید)
+     * =========================================================================
+     */
+    const INTRO_SLIDES = [
+      {
+        tag: "فصل صفر: نقطه شروع",
+        title: "به «اسپرینت مالی» خوش اومدی!",
+        desc: "ترم آخر مهندسی هستی و با پس‌انداز پروژه‌ها و مسابقات دانشجویی، ۱۰۰ میلیون تومان بودجه نقد (Runway) و ۵۰٪ پایداری سیستم داری. در ۱۳ اسپرینت پیش رو، بدون هیچ فرمول و ماشین‌حسابی، فقط بر اساس غریزه‌ی واقعی خودت تصمیم می‌گیری!",
+        metaphor: null,
+        svg: `
+          <svg viewBox="0 0 240 160" class="w-full h-full drop-shadow-[0_8px_18px_rgba(6,182,212,0.25)]">
+            <rect x="28" y="92" width="184" height="50" rx="10" fill="#0f766e" stroke="#2dd4bf" stroke-width="2"/>
+            <path d="M48 110 H92 L106 122 H152" stroke="#5eead4" stroke-width="2" fill="none"/>
+            <path d="M55 130 H120 L132 115 H185" stroke="#5eead4" stroke-width="2" fill="none"/>
+            <rect x="94" y="103" width="52" height="28" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="120" y="121" text-anchor="middle" fill="#38bdf8" font-size="9" font-family="monospace" font-weight="bold">13_SPRINTS</text>
+            <g transform="translate(98, 10)">
+              <path d="M22 0 C35 18 38 42 35 62 H9 C6 42 9 18 22 0 Z" fill="#06b6d4"/>
+              <path d="M9 48 L0 64 L11 60 Z" fill="#f43f5e"/>
+              <path d="M35 48 L44 64 L33 60 Z" fill="#f43f5e"/>
+              <circle cx="22" cy="30" r="7" fill="#0f172a" stroke="#bae6fd" stroke-width="2"/>
+              <path d="M14 64 Q22 84 30 64 Z" fill="#fbbf24"/>
+            </g>
+          </svg>`
+      },
+      {
+        tag: "ستون اول: پادشکنندگی (Antifragility)",
+        title: "ضربه می‌خوری یا قوی‌تر می‌شی؟",
+        desc: "بعضی سیستم‌ها با اولین شوک می‌شکنن (شکننده). بعضی‌ها ضربه رو تحمل می‌کنن (مقاوم). اما «پادشکنندگی» یعنی وقتی پروژه‌ای لغو می‌شه یا بازار می‌ریزه، نه تنها وحشت نمی‌کنی، بلکه خودت رو با شرایط جدید تطبیق می‌دی و از دل بحران رشد می‌کنی.",
+        metaphor: "در اقتصاد رفتاری، بیشتر آدم‌ها به خاطر «زیان‌گریزی» در برابر افت بازار فلج می‌شن. این شاخص می‌سنجه چقدر با ضررهای طبیعی کنار میای.",
+        svg: `
+          <svg viewBox="0 0 240 160" class="w-full h-full">
+            <circle cx="120" cy="80" r="56" fill="#8b5cf6" fill-opacity="0.14" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <path d="M120 26 L165 44 V78 C165 106 145 126 120 136 C95 126 75 106 75 78 V44 L120 26 Z" fill="#1e1b4b" stroke="#c084fc" stroke-width="3"/>
+            <polygon points="124,48 104,82 120,82 114,112 138,76 121,76" fill="#fbbf24"/>
+            <path d="M52 55 L70 65 M188 55 L170 65 M50 100 L68 92 M190 100 L172 92" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`
+      },
+      {
+        tag: "ستون دوم: استقلال فکری",
+        title: "خلاف جریان جمع شنا می‌کنی؟",
+        desc: "توی راهروهای دانشکده و گروه‌های تلگرامی، همیشه یه تب داغ وجود داره؛ یک روز همه میرن سمت یه ارز دیجیتال، یک روز همه دنبال یه شغل خاصن. استقلال فکری یعنی به جای تبعیت از جو جمعی (Herding)، بر اساس تحلیل و منطق خودت قدم برداری.",
+        metaphor: "مقاومت در برابر FOMO (ترس از جا ماندن) مرز بین سرمایه‌گذارهای حرفه‌ای و پیروان هیجانی بازاره.",
+        svg: `
+          <svg viewBox="0 0 240 160" class="w-full h-full">
+            <path d="M55 45 L75 37 V53 Z" fill="#475569"/><rect x="73" y="42" width="16" height="6" rx="3" fill="#475569"/>
+            <path d="M45 115 L65 107 V123 Z" fill="#475569"/><rect x="63" y="112" width="16" height="6" rx="3" fill="#475569"/>
+            <path d="M150 40 L170 32 V48 Z" fill="#475569"/><rect x="168" y="37" width="16" height="6" rx="3" fill="#475569"/>
+            <circle cx="120" cy="80" r="26" fill="#06b6d4" fill-opacity="0.18" stroke="#22d3ee" stroke-width="2"/>
+            <polygon points="136,80 110,66 116,80 110,94" fill="#22d3ee"/>
+          </svg>`
+      },
+      {
+        tag: "ستون سوم: افق بلندمدت",
+        title: "سود نقدِ امروز یا رشد مرکبِ فردا؟",
+        desc: "مغز ما ذاتاً جایزه کوچیکِ همین الان رو به جایزه بزرگِ فردا ترجیح می‌ده (تنزیل هذلولوی). اما ساختن مهارت، ارتقای ابزار کار و سرمایه‌گذاری صبورانه، دقیقاً همون چیزیه که در طول زمان اثر مرکب ایجاد می‌کنه.",
+        metaphor: "وقتی تورم بالا میره یا یک پول بادآورده به دستت می‌رسه، آیا خرج مصرف روزمره می‌شه یا تبدیل به دارایی مولد؟",
+        svg: `
+          <svg viewBox="0 0 240 160" class="w-full h-full">
+            <line x1="40" y1="125" x2="205" y2="125" stroke="#475569" stroke-width="2"/>
+            <line x1="40" y1="125" x2="40" y2="25" stroke="#475569" stroke-width="2"/>
+            <path d="M45 120 Q120 115 155 75 T198 28" fill="none" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="198" cy="28" r="6" fill="#34d399" stroke="#fff" stroke-width="2"/>
+            <text x="150" y="45" fill="#6ee7b7" font-size="11" font-family="monospace" font-weight="bold">COMPOUND</text>
+          </svg>`
+      },
+      {
+        tag: "ستون چهارم: جسارت محاسبه‌شده",
+        title: "ریسک هوشمندانه با قمار فرق داره!",
+        desc: "هر ۱۳ تصمیم بعدی تو بر اساس مقیاس استاندارد «گرابل و لیتون» طراحی شدن. هر انتخاب هم بودجه نقد و پایداری رو تغییر می‌ده و هم پروفایل پنهانت رو می‌سازه. آماده‌ای بفهمی شخصیت مالی تو شبیه کدوم چهره بزرگ دنیای اقتصاد و تکنولوژیه؟",
+        metaphor: "هیچ جواب «درست» یا «غلط» مطلقی وجود نداره؛ صادقانه‌ترین انتخاب، دقیق‌ترین نتیجه رو می‌سازه.",
+        svg: `
+          <svg viewBox="0 0 240 160" class="w-full h-full">
+            <circle cx="120" cy="82" r="48" fill="#1e293b" stroke="#06b6d4" stroke-width="2.5"/>
+            <circle cx="120" cy="82" r="38" fill="none" stroke="#475569" stroke-width="1" stroke-dasharray="3 3"/>
+            <polygon points="120,42 128,82 120,76 112,82" fill="#f43f5e"/>
+            <polygon points="120,122 128,82 120,88 112,82" fill="#94a3b8"/>
+            <circle cx="120" cy="82" r="5" fill="#f8fafc"/>
+          </svg>`
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * ۱. بانک تصویرسازی‌های وکتوری SVG برای ۱۳ اسپرینت و واکنش‌های آنی
+     * =========================================================================
+     */
+    const SCENE_SVGS = {
+      dorm_reputation: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <rect x="42" y="24" width="176" height="72" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+          <circle cx="84" cy="54" r="14" fill="#10b981" fill-opacity="0.2" stroke="#10b981" stroke-width="2"/>
+          <circle cx="130" cy="54" r="14" fill="#06b6d4" fill-opacity="0.2" stroke="#06b6d4" stroke-width="2"/>
+          <circle cx="176" cy="54" r="14" fill="#f43f5e" fill-opacity="0.2" stroke="#f43f5e" stroke-width="2"/>
+          <text x="84" y="58" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold">SAFE</text>
+          <text x="130" y="58" text-anchor="middle" fill="#67e8f9" font-size="11" font-weight="bold">OPT</text>
+          <text x="176" y="58" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="bold">ALL-IN</text>
+          <line x1="65" y1="80" x2="195" y2="80" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+      stage_prize: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <path d="M105 26 H155 L148 64 C146 76 114 76 112 64 Z" fill="#fbbf24" stroke="#f59e0b" stroke-width="2"/>
+          <path d="M105 34 H92 C88 34 88 52 108 52" fill="none" stroke="#fbbf24" stroke-width="3"/>
+          <path d="M155 34 H168 C172 34 172 52 152 52" fill="none" stroke="#fbbf24" stroke-width="3"/>
+          <rect x="122" y="73" width="16" height="14" fill="#d97706"/>
+          <rect x="108" y="87" width="44" height="10" rx="3" fill="#92400e"/>
+          <text x="65" y="65" fill="#10b981" font-size="14" font-weight="bold" font-family="monospace">1X</text>
+          <text x="195" y="65" fill="#f43f5e" font-size="14" font-weight="bold" font-family="monospace">3X?</text>
+        </svg>`,
+      trip_cancel: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <rect x="48" y="34" width="68" height="52" rx="8" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+          <path d="M70 34 V24 H94 V34" fill="none" stroke="#06b6d4" stroke-width="2.5"/>
+          <line x1="66" y1="34" x2="66" y2="86" stroke="#38bdf8" stroke-width="2"/>
+          <line x1="98" y1="34" x2="98" y2="86" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M132 60 H156" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>
+          <rect x="168" y="34" width="54" height="52" rx="8" fill="#450a0a" stroke="#ef4444" stroke-width="2"/>
+          <path d="M185 50 L205 70 M205 50 L185 70" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>`,
+      windfall: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <circle cx="130" cy="60" r="36" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="2.5"/>
+          <text x="130" y="67" text-anchor="middle" fill="#34d399" font-size="22" font-weight="black" font-family="monospace">+$$$</text>
+          <polygon points="75,34 78,42 86,42 80,47 82,55 75,50 68,55 70,47 64,42 72,42" fill="#fbbf24"/>
+          <polygon points="185,68 188,76 196,76 190,81 192,89 185,84 178,89 180,81 174,76 182,76" fill="#fbbf24"/>
+        </svg>`,
+      chart_heartbeat: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <rect x="35" y="20" width="190" height="80" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+          <polyline points="48,68 78,64 95,35 112,88 130,42 148,76 172,52 210,58" fill="none" stroke="#f43f5e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="210" cy="58" r="4" fill="#fb7185"/>
+        </svg>`,
+      risk_lens: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <polygon points="130,22 178,94 82,94" fill="#451a03" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>
+          <text x="130" y="78" text-anchor="middle" fill="#fbbf24" font-size="30" font-weight="black">!</text>
+          <text x="54" y="64" fill="#f43f5e" font-size="11" font-weight="bold">LOSS</text>
+          <text x="206" y="64" fill="#10b981" font-size="11" font-weight="bold">GAIN</text>
+        </svg>`,
+      inflation_wave: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <polyline points="35,92 85,78 125,84 168,46 218,22" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/>
+          <polygon points="218,22 204,23 214,34" fill="#f59e0b"/>
+          <rect x="45" y="30" width="52" height="32" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="71" y="50" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="monospace">CASH ↓</text>
+        </svg>`,
+      career_fork: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <path d="M130 98 V62 L82 30" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M130 62 L178 30" fill="none" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="82" cy="30" r="8" fill="#38bdf8"/>
+          <circle cx="178" cy="30" r="8" fill="#10b981"/>
+          <circle cx="130" cy="98" r="6" fill="#f8fafc"/>
+        </svg>`,
+      family_vault: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <rect x="82" y="20" width="96" height="80" rx="12" fill="#1e293b" stroke="#10b981" stroke-width="2.5"/>
+          <circle cx="130" cy="60" r="22" fill="#0f172a" stroke="#34d399" stroke-width="2.5"/>
+          <line x1="130" y1="45" x2="130" y2="75" stroke="#34d399" stroke-width="2"/>
+          <line x1="115" y1="60" x2="145" y2="60" stroke="#34d399" stroke-width="2"/>
+          <circle cx="130" cy="60" r="5" fill="#fbbf24"/>
+        </svg>`,
+      pie_buckets: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <circle cx="130" cy="60" r="40" fill="#1e293b"/>
+          <path d="M130 60 L130 20 A40 40 0 0 1 168 72 Z" fill="#10b981"/>
+          <path d="M130 60 L168 72 A40 40 0 0 1 96 80 Z" fill="#06b6d4"/>
+          <path d="M130 60 L96 80 A40 40 0 0 1 130 20 Z" fill="#f43f5e"/>
+          <circle cx="130" cy="60" r="14" fill="#0f172a"/>
+        </svg>`,
+      house_reno: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <polygon points="130,22 76,58 184,58" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="90" y="58" width="80" height="42" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="120" y="74" width="20" height="26" fill="#0f172a"/>
+          <path d="M174 28 L194 48 M194 28 L174 48" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+      friend_startup: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <circle cx="130" cy="48" r="22" fill="#f59e0b" fill-opacity="0.2" stroke="#fbbf24" stroke-width="2.5"/>
+          <path d="M122 70 H138 L135 82 H125 Z" fill="#94a3b8"/>
+          <path d="M130 36 V54 M123 44 H137" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="76" cy="74" r="14" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+          <circle cx="184" cy="74" r="14" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
+        </svg>`,
+      market_crash: `
+        <svg viewBox="0 0 260 120" class="w-60 h-28">
+          <rect x="35" y="20" width="190" height="80" rx="10" fill="#1e1b2e" stroke="#ef4444" stroke-width="2"/>
+          <polyline points="48,34 90,42 125,38 158,76 206,88" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <polygon points="206,88 192,88 202,76" fill="#ef4444"/>
+          <text x="82" y="78" fill="#fca5a5" font-size="13" font-weight="black" font-family="monospace">-30%</text>
+        </svg>`
+    };
+
+    const REACTION_SVGS = {
+      rocket: `<svg viewBox="0 0 100 100" class="w-20 h-20"><circle cx="50" cy="50" r="44" fill="#06b6d4" fill-opacity="0.16"/><path d="M50 18 C64 34 66 56 62 72 H38 C34 56 36 34 50 18 Z" fill="#22d3ee"/><circle cx="50" cy="44" r="7" fill="#0f172a"/><path d="M42 74 Q50 92 58 74 Z" fill="#fbbf24"/></svg>`,
+      fire: `<svg viewBox="0 0 100 100" class="w-20 h-20"><circle cx="50" cy="50" r="44" fill="#ef4444" fill-opacity="0.16"/><path d="M50 18 C68 38 74 56 66 74 C60 84 40 84 34 74 C26 56 38 40 44 32 C44 42 52 44 50 18 Z" fill="#f97316"/><path d="M50 44 C58 54 60 66 54 74 C48 78 42 74 40 66 C38 58 46 50 50 44 Z" fill="#fde047"/></svg>`,
+      shield: `<svg viewBox="0 0 100 100" class="w-20 h-20"><circle cx="50" cy="50" r="44" fill="#10b981" fill-opacity="0.16"/><path d="M50 20 L76 30 V52 C76 68 64 80 50 85 C36 80 24 68 24 52 V30 L50 20 Z" fill="#10b981"/><path d="M39 52 L47 60 L63 42" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      coffee: `<svg viewBox="0 0 100 100" class="w-20 h-20"><circle cx="50" cy="50" r="44" fill="#f59e0b" fill-opacity="0.16"/><rect x="30" y="38" width="36" height="36" rx="6" fill="#d97706"/><path d="M66 44 H74 A6 6 0 0 1 74 62 H66" stroke="#d97706" stroke-width="4" fill="none"/><path d="M40 24 Q44 18 40 12 M52 24 Q56 18 52 12" stroke="#cbd5e1" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+      stonks: `<svg viewBox="0 0 100 100" class="w-20 h-20"><circle cx="50" cy="50" r="44" fill="#8b5cf6" fill-opacity="0.16"/><polyline points="22,68 42,54 56,62 78,30" fill="none" stroke="#10b981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><polygon points="78,30 65,32 75,42" fill="#10b981"/></svg>`
+    };
+
+    /**
+     * =========================================================================
+     * ۲. دیتابیس ۱۳ اسپرینت داستانی (منطبق بر مقیاس ۱۳ سوالی گرابل و لیتون)
+     * =========================================================================
+     */
+    const SPRINTS = [
+      {
+        id: 1,
+        title: "تصویر تو در جمع هم‌دانشکده‌ای‌ها",
+        scene: "dorm_reputation",
+        story: "در آزمایشگاه یا خوابگاه، وقتی بحث پروژه‌های جدید، سرمایه‌گذاری یا تصمیم‌های بزرگ می‌شه، هم‌تیمی‌هایت تو رو به چه اسمی می‌شناسن؟",
+        choices: [
+          {
+            label: "الف) «آدمِ محتاط»: کسی که تا از همه‌چیز مطمئن نشه قدم برنمی‌داره.",
+            runwayDelta: 0,
+            stabilityDelta: 8,
+            scores: { risk: -3, independence: 0, horizon: 1, resilience: 2 },
+            reaction: "shield",
+            feedback: "ضریب اطمینانت از سازه‌های بتنی هم بالاتره؛ رفیقات فقط وقتی دنبال ایراد گرفتن از ایده‌هاشونن میان سراغت!"
+          },
+          {
+            label: "ب) «ریسک‌پذیرِ حساب‌شده»: کسی که بعد از بررسی دقیق و سبک‌سنگین کردن شرایط، دل رو به دریا می‌زنه.",
+            runwayDelta: 5,
+            stabilityDelta: 10,
+            scores: { risk: 1, independence: 2, horizon: 2, resilience: 2 },
+            reaction: "stonks",
+            feedback: "نه بی‌گدار به آب می‌زنی و نه توی تحلیل قفل می‌کنی؛ همون نقطه بهینه‌ای که استادهای تحقیق در عملیات فقط روی تخته می‌کشن."
+          },
+          {
+            label: "ج) «قماربازِ واقعی»: کسی که عاشق هیجان و شرط‌بندی روی ایده‌های بزرگه.",
+            runwayDelta: 10,
+            stabilityDelta: -8,
+            scores: { risk: 4, independence: 1, horizon: -1, resilience: -2 },
+            reaction: "fire",
+            feedback: "کار کردن با تو مثل اجرای کد بدون try-catch روی سرور اصلیه؛ یا شاهکار میشه یا همه‌چی آتیش می‌گیره!"
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "جایزه مسابقه دانشگاهی",
+        scene: "stage_prize",
+        story: "در یک رویداد مهندسی برنده شدی و مجری روی سن بهت می‌گه می‌تونی همین الان جایزه نقدی معمول رو بگیری یا وارد مرحله نهایی شی که یا جایزه‌ات چند برابر می‌شه یا دست خالی برمی‌گردی.",
+        choices: [
+          {
+            label: "الف) جایزه قطعی همین الان: نقد رو می‌گیرم و با خیال راحت از سن پایین میام.",
+            runwayDelta: 15,
+            stabilityDelta: 8,
+            scores: { risk: -2, independence: 0, horizon: -1, resilience: 1 },
+            reaction: "coffee",
+            feedback: "پول نقد رو زدی به جیب و از درِ سالن زدی بیرون؛ امشب شام سلف نمی‌خوری، کباب سفارش میدی!"
+          },
+          {
+            label: "ب) شانس جایزه بزرگ‌تر (پله میانی): یک مرحله جلوتر میرم، ولی اگر دیدم خیلی خطرناک شد کنار می‌کشم.",
+            runwayDelta: 25,
+            stabilityDelta: 5,
+            scores: { risk: 1, independence: 1, horizon: 1, resilience: 2 },
+            reaction: "shield",
+            feedback: "یه پله رفتی جلو و درست لبِ پرتگاه ترمز کشیدی؛ دقیقاً همون جایی پیاده شدی که طمع شروع میشه."
+          },
+          {
+            label: "ج) تا ته مسیر برای جایزه اصلی: همه‌چیز رو وسط می‌ذارم تا بالاترین جایزه رو ببرم.",
+            runwayDelta: -10,
+            stabilityDelta: -12,
+            scores: { risk: 4, independence: 2, horizon: 1, resilience: -2 },
+            reaction: "rocket",
+            feedback: "همه‌چیز رو گذاشتی وسط؛ فردا یا با عکس قهرمانی توی کانال دانشکده‌ای یا با یه خاطره‌ی تلخ توی خوابگاه!"
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "برنامه سفر بعد از امتحانات",
+        scene: "trip_cancel",
+        story: "ماه‌ها پول جمع کردی تا بعد از امتحانات با دوستانت به یک سفر طولانی بری. درست یک هفته قبل از سفر، پروژه فریلنسری که روی درآمدش برای ترم بعد حساب کرده بودی ناگهان لغو می‌شه.",
+        choices: [
+          {
+            label: "الف) لغو فوری سفر: سفر رو کنسل می‌کنم و پولش رو برای روز مبادا نگه می‌دارم.",
+            runwayDelta: 10,
+            stabilityDelta: -5,
+            scores: { risk: -3, independence: 1, horizon: 2, resilience: 2 },
+            reaction: "shield",
+            feedback: "سفر رو کنسل کردی تا ترم بعد لنگ نمونی؛ تفریحت پرید ولی دیگه مجبور نیستی وسط ترم برای پول شارژ رو بزنی به هم‌اتاقیت."
+          },
+          {
+            label: "ب) کوتاه کردن سفر: سفر رو خیلی ارزان‌تر و کوتاه‌تر برگزار می‌کنم تا هم روحیه‌ام عوض شه و هم پولم حفظ شه.",
+            runwayDelta: -5,
+            stabilityDelta: 12,
+            scores: { risk: 0, independence: 2, horizon: 1, resilience: 3 },
+            reaction: "coffee",
+            feedback: "سفر رو فشرده کردی و بودجه رو بریدی؛ هم باتری مغزت شارژ شد، هم حسابت به خط قرمز نرسید."
+          },
+          {
+            label: "ج) رفتن به سفر طبق برنامه قبلی: به این سفر نیاز دارم؛ برگشتم یک فکر جدید برای درآمد می‌کنم!",
+            runwayDelta: -25,
+            stabilityDelta: 5,
+            scores: { risk: 3, independence: 1, horizon: -2, resilience: -1 },
+            reaction: "fire",
+            feedback: "رفتی سفر و حالش رو بردی، فقط از شنبه اول ترم باید روزی ۱۴ ساعت کد بزنی تا چاله مالی رو پر کنی!"
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: "یک پول غیرمنتظره",
+        scene: "windfall",
+        story: "به عنوان حق‌الزحمه غیرمنتظره یک پروژه قدیمی، مبلغ قابل توجهی به حسابت واریز می‌شه که اصلاً روش حساب نکرده بودی. باهاش چکار می‌کنی؟",
+        choices: [
+          {
+            label: "الف) گذاشتن در امن‌ترین حساب بانکی: دست به ترکیبش نمی‌زنم تا اصل پول بدون کوچک‌ترین خطری بمونه.",
+            runwayDelta: 20,
+            stabilityDelta: 5,
+            scores: { risk: -3, independence: 0, horizon: 0, resilience: 1 },
+            reaction: "coffee",
+            feedback: "اصل پولت مثل سنگ گرانیت سر جاشه، فقط تورم داره آروم‌آروم با سوهان می‌افته به جونش!"
+          },
+          {
+            label: "ب) تقسیم بین طلا/صندوق امن و کمی سهام: بخشی رو در جای مطمئن می‌ذارم و بخشی رو برای رشد بیشتر وارد بازار می‌کنم.",
+            runwayDelta: 30,
+            stabilityDelta: 12,
+            scores: { risk: 1, independence: 2, horizon: 2, resilience: 3 },
+            reaction: "shield",
+            feedback: "یه لایه پدافند غیرعامل برای اصل پول ساختی و با بقیه‌اش رفتی شکار بازده؛ تمیز و مهندسی."
+          },
+          {
+            label: "ج) خرید دارایی‌های پرشتاب و پرریسک: چون پول اضافه بوده، کلش رو می‌ذارم روی بازارهایی که پتانسیل رشد انفجاری دارن.",
+            runwayDelta: -15,
+            stabilityDelta: -10,
+            scores: { risk: 4, independence: 1, horizon: 1, resilience: -2 },
+            reaction: "rocket",
+            feedback: "چون پول بادآورده بود، باهاش رفتی کازینوی بازارهای پرریسک؛ یا دو برابر میشه یا تبدیل میشه به تجربه‌ی گران‌قیمت!"
+          }
+        ]
+      },
+      {
+        id: 5,
+        title: "حس واقعی به نوسانات بازار",
+        scene: "chart_heartbeat",
+        story: "وقتی بخشی از پس‌اندازت رو وارد بازار سهام یا رمزارز می‌کنی، در طول هفته با خودت چه حالی داری؟",
+        choices: [
+          {
+            label: "الف) استرس مداوم: مدام گوشی رو چک می‌کنم و با هر افت کوچک خوابم نمی‌بره.",
+            runwayDelta: -5,
+            stabilityDelta: -15,
+            scores: { risk: -3, independence: -1, horizon: -1, resilience: -2 },
+            reaction: "fire",
+            feedback: "هر پنج دقیقه رفرش کردن اپلیکیشن بورس از استرس شب امتحان مدار منطقی هم پیرکننده‌تره؛ این بازار به اعصاب تو نمی‌سازه!"
+          },
+          {
+            label: "ب) آرامش نسبی در برابر نوسان‌های معمول: می‌دونم بازار بالا و پایین داره و فقط ماهی یک‌بار سر می‌زنم.",
+            runwayDelta: 10,
+            stabilityDelta: 12,
+            scores: { risk: 1, independence: 2, horizon: 3, resilience: 2 },
+            reaction: "shield",
+            feedback: "نویزهای روزمره بازار برات حکم پارازیت پس‌زمینه رو داره؛ فیلتر پایین‌گذر ذهنت عالی کار می‌کنه."
+          },
+          {
+            label: "ج) هیجان و لذت از نوسان: بالا و پایین شدن نمودارها برام جذابه و از همین موج‌ها استفاده می‌کنم.",
+            runwayDelta: 15,
+            stabilityDelta: 5,
+            scores: { risk: 3, independence: 2, horizon: 0, resilience: 1 },
+            reaction: "stonks",
+            feedback: "سبز و قرمز شدن کندل‌ها برات از سریال‌های جنایی هم جذاب‌تره؛ آدرنالینت با نوسان تنظیم میشه!"
+          }
+        ]
+      },
+      {
+        id: 6,
+        title: "معنای کلمه «ریسک» در ذهن تو",
+        scene: "risk_lens",
+        story: "وقتی کلمه «ریسک مالی» رو می‌شنوی، اولین چیزی که ناخودآگاه در ذهنت جرقه می‌زنه چیه؟",
+        choices: [
+          {
+            label: "الف) از دست دادن و ضرر: اولین تصویری که می‌بینم خراب شدن اوضاع و از دست رفتن زحماتمه.",
+            runwayDelta: 0,
+            stabilityDelta: 5,
+            scores: { risk: -3, independence: 0, horizon: 0, resilience: -1 },
+            reaction: "shield",
+            feedback: "مغزت قبل از دیدن سود، سناریوی ورشکستگی رو رندر می‌کنه؛ سپر دفاعیت همیشه روی حالت آماده‌باشه."
+          },
+          {
+            label: "ب) عدم قطعیت و ناشناخته‌ها: یعنی وارد فضایی می‌شم که نتیجه‌اش هنوز معلوم نیست و باید بررسی‌اش کنم.",
+            runwayDelta: 5,
+            stabilityDelta: 10,
+            scores: { risk: 0, independence: 2, horizon: 2, resilience: 2 },
+            reaction: "stonks",
+            feedback: "ریسک برات غول بیابونی نیست، یه متغیر تصادفیه که فقط باید توزیع احتمالش رو دربیاری."
+          },
+          {
+            label: "ج) فرصت و هیجانِ رشد: ریسک یعنی دریچه‌ای که بقیه از ترس بازش نمی‌کنن و پاداش بزرگ پشتشه.",
+            runwayDelta: 15,
+            stabilityDelta: 5,
+            scores: { risk: 4, independence: 2, horizon: 2, resilience: 1 },
+            reaction: "rocket",
+            feedback: "جایی که بقیه تابلوی «ورود ممنوع» می‌بینن، تو تابلوی «تخفیف ویژه» می‌بینی!"
+          }
+        ]
+      },
+      {
+        id: 7,
+        title: "پیش‌بینی تورم و گرانی",
+        scene: "inflation_wave",
+        story: "کارشناسان و اخبار می‌گن موج جدیدی از گرانی و تورم در راهه و ارزش پول نقد روزبه‌روز کمتر می‌شه. پول پس‌اندازت رو چکار می‌کنی؟",
+        choices: [
+          {
+            label: "الف) دست نزدن به پول نقد: ترجیح می‌دم پولم در بانک بمونه تا هر لحظه بهش دسترسی داشته باشم.",
+            runwayDelta: -15,
+            stabilityDelta: -5,
+            scores: { risk: -3, independence: -1, horizon: -2, resilience: -1 },
+            reaction: "coffee",
+            feedback: "نقدینگی صددرصد داری، فقط قدرت خریدت داره با سرعت نور به سمت صفر میل می‌کنه!"
+          },
+          {
+            label: "ب) تبدیل به دارایی‌های مقاوم (طلا، ارز یا کالا): پول رو تبدیل می‌کنم تا از موج تورم جا نمونم.",
+            runwayDelta: 15,
+            stabilityDelta: 10,
+            scores: { risk: 1, independence: 2, horizon: 2, resilience: 2 },
+            reaction: "shield",
+            feedback: "سریع پول رو تبدیل به سپر تورمی کردی؛ اجازه ندادی ارزش زحمتت توی حساب بانکی آب بره."
+          },
+          {
+            label: "ج) سرمایه‌گذاری روی ابزار کار و رشد درآمد: با پولم تجهیزات و مهارت‌هایی می‌خرم که تعرفه کارم رو بالا ببرن.",
+            runwayDelta: 25,
+            stabilityDelta: 15,
+            scores: { risk: 2, independence: 3, horizon: 3, resilience: 3 },
+            reaction: "stonks",
+            feedback: "پول رو تبدیل به ابزار و مهارتی کردی که خودش پول چاپ می‌کنه؛ بهترین ضدتورم دنیا مغز خودته."
+          }
+        ]
+      },
+      {
+        id: 8,
+        title: "انتخاب مسیر شغلی بعد از فارغ‌التحصیلی",
+        scene: "career_fork",
+        story: "دو پیشنهاد کاری روی میزته؛ کدوم رو انتخاب می‌کنی؟",
+        choices: [
+          {
+            label: "الف) شرکت بزرگ و دولتی با حقوق ثابت و امنیت کامل: خیالم راحته که سر برج حقوقم واریز می‌شه، حتی اگر رشدش کند باشه.",
+            runwayDelta: 15,
+            stabilityDelta: 10,
+            scores: { risk: -3, independence: -1, horizon: 0, resilience: 1 },
+            reaction: "coffee",
+            feedback: "خیالت از حقوق سر برج راحته، ولی عملاً سقف رشد درآمدت رو با دست خودت جوش دادی!"
+          },
+          {
+            label: "ب) شرکت خصوصی پویا با حقوق پایه متوسط و پاداش عملکرد: یک حداقل مطمئن دارم و بقیه‌اش به تلاش خودم بستگی داره.",
+            runwayDelta: 25,
+            stabilityDelta: 12,
+            scores: { risk: 1, independence: 2, horizon: 2, resilience: 2 },
+            reaction: "shield",
+            feedback: "کفِ امنیت رو نگه داشتی و سقفِ پاداش رو باز گذاشتی؛ معادله‌ی برد-برد بدون استرس بی‌خوابی."
+          },
+          {
+            label: "ج) استارتاپ نوپا با حقوق کم اما سهم بالا از سود آینده: حقوق اولیه‌اش کمه، اما اگر بگیره زندگی‌ام زیر و رو می‌شه.",
+            runwayDelta: -10,
+            stabilityDelta: -5,
+            scores: { risk: 4, independence: 3, horizon: 3, resilience: 0 },
+            reaction: "rocket",
+            feedback: "حقوق بخورونمیر رو قبول کردی به عشق سهام آینده؛ یا چند سال دیگه بنیان‌گذار میلیاردر میشی یا یه رزومه‌ی پر از زخم جنگی داری!"
+          }
+        ]
+      },
+      {
+        id: 9,
+        title: "سرمایه بزرگ خانوادگی",
+        scene: "family_vault",
+        story: "خانواده تصمیم می‌گیرن یک سرمایه بزرگ رو در اختیار تو بذارن تا برای آینده‌ات مدیریت کنی، به شرطی که بی‌گدار به آب نزنی. کدوم ترکیب رو می‌چینی؟",
+        choices: [
+          {
+            label: "الف) کل پول در سپرده بانکی یا صندوق بدون ریسک: خیال خودم و خانواده رو از بابت حفظ اصل پول راحت می‌کنم.",
+            runwayDelta: 10,
+            stabilityDelta: 8,
+            scores: { risk: -3, independence: 0, horizon: 0, resilience: 1 },
+            reaction: "shield",
+            feedback: "اصل سرمایه خانواده از گاوصندوق بانک مرکزی هم امن‌تره، ولی به قیمت از دست دادن هرگونه رشد واقعی."
+          },
+          {
+            label: "ب) سبد ترکیبی متعادل (نصف دارایی امن، نصف سهام و طلا): هم اصل پول رو بیمه می‌کنم و هم بهش اجازه رشد می‌دم.",
+            runwayDelta: 30,
+            stabilityDelta: 15,
+            scores: { risk: 1, independence: 2, horizon: 3, resilience: 3 },
+            reaction: "stonks",
+            feedback: "سبدی چیدی که نه با یه خبر بد سقوط می‌کنه و نه از تورم جا می‌مونه؛ دقیقاً همون چیزی که از یه مهندس انتظار میره."
+          },
+          {
+            label: "ج) تمرکز روی بازارهای پرنوسان (سهام رشدی، ارز و کالای پایه): هدفم اینه که در چند سال این سرمایه رو چند برابر کنم.",
+            runwayDelta: 45,
+            stabilityDelta: -12,
+            scores: { risk: 4, independence: 2, horizon: 2, resilience: -2 },
+            reaction: "fire",
+            feedback: "با پول خانواده رفتی وسط میدان مینِ بازارهای پرریسک؛ اگر بگیری قهرمانی، اگر نه باید جواب تلفن‌های خونه رو بدی!"
+          }
+        ]
+      },
+      {
+        id: 10,
+        title: "چیدمان پس‌انداز شخصی",
+        scene: "pie_buckets",
+        story: "اگر بخوای کل پس‌انداز فعلی‌ات رو در سه سبد تقسیم کنی، کدوم گزینه بیشتر شبیه سلیقه توئه؟",
+        choices: [
+          {
+            label: "الف) تقریباً همه‌اش در جای امن و بدون افت‌وخیز: دوست ندارم حتی یک درصد از سرمایه‌ام کم شه.",
+            runwayDelta: 5,
+            stabilityDelta: 8,
+            scores: { risk: -3, independence: 0, horizon: 0, resilience: 1 },
+            reaction: "coffee",
+            feedback: "خط قرمزت از دست ندادن حتی یه قرونه؛ بازدهت کمه ولی شب‌ها مثل نوزاد می‌خوابی."
+          },
+          {
+            label: "ب) ترکیبی از امنیت، رشد متوسط و کمی ریسک حساب‌شده: بخش اصلی امنه، اما یک بخش کوچک رو برای فرصت‌های جسورانه آزاد می‌ذارم.",
+            runwayDelta: 20,
+            stabilityDelta: 15,
+            scores: { risk: 1, independence: 2, horizon: 2, resilience: 4 },
+            reaction: "shield",
+            feedback: "اصل سرمایه رو توی پناهگاه گذاشتی و با یه چاشنی کوچیک رفتی شکار فرصت‌های بزرگ؛ استراتژی ضدضربه!"
+          },
+          {
+            label: "ج) بخش عمده در دارایی‌های پرریسک و پربازده: حوصله سودهای قطره‌چکانی رو ندارم و دنبال جهشم.",
+            runwayDelta: -15,
+            stabilityDelta: -10,
+            scores: { risk: 4, independence: 1, horizon: 1, resilience: -2 },
+            reaction: "rocket",
+            feedback: "ترمز رو کلاً بریدی و پات رو گذاشتی روی گاز؛ هدف فقط چند برابر کردنه، به هر قیمتی!"
+          }
+        ]
+      },
+      {
+        id: 11,
+        title: "یک ملک قدیمی و نیازمند بازسازی",
+        scene: "house_reno",
+        story: "یک واحد آپارتمان قدیمی در منطقه‌ای رو به رشد به تو به ارث می‌رسه. الان قابل سکونته اما اگر بازسازی شه ارزش و اجاره‌اش چند برابر می‌شه، ولی پول نقد برای بازسازی نداری.",
+        choices: [
+          {
+            label: "الف) فروش سریع ملک در همین وضعیت: دردسر بازسازی و قرض کردن رو قبول نمی‌کنم و نقدش می‌کنم.",
+            runwayDelta: 35,
+            stabilityDelta: 5,
+            scores: { risk: -2, independence: 0, horizon: -2, resilience: 1 },
+            reaction: "coffee",
+            feedback: "سریع نقدش کردی و خودت رو از شرّ بنّایی، قسط وام و سروکله زدن با مستأجر خلاص کردی."
+          },
+          {
+            label: "ب) نگه داشتن ملک به همین شکل و اجاره دادن با قیمت پایین: بدون گرفتن وام، با همین وضعیت فعلی درآمد کمی ازش می‌گیرم.",
+            runwayDelta: 10,
+            stabilityDelta: 8,
+            scores: { risk: 0, independence: 1, horizon: 1, resilience: 2 },
+            reaction: "shield",
+            feedback: "ملک رو نگه داشتی ولی از ترس بدهی، از پتانسیل واقعی دارایی‌ات چشم پوشیدی."
+          },
+          {
+            label: "ج) گرفتن وام برای بازسازی کامل و افزایش ارزش ملک: ریسک قسط وام رو می‌پذیرم تا ارزش دارایی‌ام رو جهش بدم.",
+            runwayDelta: -20,
+            stabilityDelta: 12,
+            scores: { risk: 3, independence: 2, horizon: 3, resilience: 1 },
+            reaction: "stonks",
+            feedback: "از بدهی هوشمند به عنوان اهرم استفاده کردی تا یه ملک کلنگی رو تبدیل به ماشین پول‌سازی کنی."
+          }
+        ]
+      },
+      {
+        id: 12,
+        title: "ایده استارتاپ دوست صمیمی",
+        scene: "friend_startup",
+        story: "یکی از باهوش‌ترین دوستانت در دانشکده یک ایده فنی نوآورانه داره که اگر بگیره سود فوق‌العاده‌ای می‌ده، اما احتمال شکستش هم بالاست. ازت می‌خواد در سرمایه‌گذاری اولیه شریک شی. چقدر وسط می‌ذاری؟",
+        choices: [
+          {
+            label: "الف) هیچ‌چیز: رفاقت سر جاش، اما روی چیزی که احتمال شکستش بالاست پول نمی‌ذارم.",
+            runwayDelta: 0,
+            stabilityDelta: 8,
+            scores: { risk: -3, independence: 1, horizon: 0, resilience: 2 },
+            reaction: "shield",
+            feedback: "حساب رفاقت و سرمایه‌گذاری رو با دیوار بتنی از هم جدا کردی؛ نه پولت میره نه رفاقتت خراب میشه."
+          },
+          {
+            label: "ب) معادل درآمد یک ماه پروژه‌هام: مبلغی می‌ذارم که اگر سوخت هم زندگی‌ام به هم نریزه.",
+            runwayDelta: -10,
+            stabilityDelta: 10,
+            scores: { risk: 1, independence: 2, horizon: 2, resilience: 3 },
+            reaction: "stonks",
+            feedback: "مبلغی گذاشتی وسط که اگر سوخت هم فقط یه ماه پیتزا نمی‌خوری، ولی اگر گرفت شریک یه اتفاق بزرگی."
+          },
+          {
+            label: "ج) کل پس‌انداز چندین ماهه‌ام: به هوشمندی او و ایده ایمان دارم و با تمام توان شریک می‌شم.",
+            runwayDelta: -45,
+            stabilityDelta: -12,
+            scores: { risk: 4, independence: 2, horizon: 2, resilience: -2 },
+            reaction: "fire",
+            feedback: "کل پس‌اندازت رو ریختی پای رفاقت و ایده؛ یا دوتایی با هم به اوج می‌رسید یا دوتایی با هم دنبال کار می‌گردید!"
+          }
+        ]
+      },
+      {
+        id: 13,
+        title: "سقوط ناگهانی بازار بعد از خرید تو",
+        scene: "market_crash",
+        story: "سرمایه خودت رو وارد یک سبد سرمایه‌گذاری کردی و ناگهان بازار وارد یک دوره افت شدید می‌شه. تا چه حد افت قیمت رو می‌تونی بدون اینکه وحشت کنی و بفروشی تحمل کنی؟",
+        choices: [
+          {
+            label: "الف) حتی افت کوچک هم آزارم می‌ده: به محض اینکه ببینم کمی از پولم کم شده، سریع خارج می‌شم.",
+            runwayDelta: -10,
+            stabilityDelta: -15,
+            scores: { risk: -3, independence: -1, horizon: -2, resilience: -2 },
+            reaction: "fire",
+            feedback: "با اولین تکون بازار دکمه خروج رو زدی؛ آستانه تحمل ضررت انقدر پایینه که نوسان بازار روانی‌ات می‌کنه."
+          },
+          {
+            label: "ب) تا یک افت متوسط (حدود ۱۵ تا ۲۰ درصد) صبر می‌کنم: می‌دونم بخشی از مسیر بازاره و منتظر برگشت می‌مونم.",
+            runwayDelta: 15,
+            stabilityDelta: 12,
+            scores: { risk: 1, independence: 2, horizon: 2, resilience: 3 },
+            reaction: "shield",
+            feedback: "سیستم تعلیقت ضربه‌های طبیعی بازار رو جذب کرد؛ نه وحشت کردی نه بیهوده دست به ترکیب سبد زدی."
+          },
+          {
+            label: "ج) حتی افت‌های سنگین (بیش از ۳۰ درصد) هم تکانم نمی‌ده: به تحلیل بلندمدتم مطمئنم و حتی در کف قیمت بیشتر می‌خرم.",
+            runwayDelta: 35,
+            stabilityDelta: 15,
+            scores: { risk: 4, independence: 3, horizon: 3, resilience: 2 },
+            reaction: "rocket",
+            feedback: "وقتی بقیه توی صف فروش دست‌وپا می‌زدن، تو با خونسردی داشتی خریدهای تخفیف‌خورده‌ات رو جمع می‌کردی!"
+          }
+        ]
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * ۳. آرکتایپ‌های شخصیت واقعی و نگاشت به تیپ‌های علمی پومپین (BITs)
+     * =========================================================================
+     */
+    const PERSONAS = [
+      {
+        id: "jensen",
+        name: "جنسن هوانگ (Jensen Huang)",
+        badge: "معمار زیرساخت‌های صبور",
+        pompianBit: "Independent (مستقلِ تحلیلی)",
+        vector: { risk: 58, independence: 85, horizon: 95, resilience: 75 },
+        desc: "تو دقیقاً مثل بنیان‌گذار انویدیا فکر می‌کنی! به جای دنبال کردن موج‌های زودگذر، روی زیرساخت فنی، مهارت‌های عمیق و رشد بلندمدت سرمایه‌گذاری کردی. می‌دانی که اگر هسته توانمندی‌هایت قوی باشد، بازار دیر یا زود به سمت تو می‌آید.",
+        blindspot: "مراقب باش وسواس بیش از حد روی کمال و آماده کردن زیرساخت، سرعت تصمیم‌گیری و نقدینگی کوتاه‌مدت را به خطر نیندازد.",
+        avatar: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="36" r="18" fill="#cbd5e1"/><path d="M22 86 C22 64 78 64 78 86 Z" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/><rect x="37" y="32" width="11" height="6" rx="2" stroke="#0f172a" stroke-width="2" fill="none"/><rect x="52" y="32" width="11" height="6" rx="2" stroke="#0f172a" stroke-width="2" fill="none"/><path d="M34 24 Q50 14 66 24" stroke="#94a3b8" stroke-width="4" fill="none"/></svg>`
+      },
+      {
+        id: "elon",
+        name: "ایلان ماسک (Elon Musk)",
+        badge: "مهندسِ تمام‌عیار (All-in)",
+        pompianBit: "Accumulator (انباشت‌گرِ جسور)",
+        vector: { risk: 95, independence: 80, horizon: 80, resilience: 38 },
+        desc: "تو اهل بازی‌های کوچک و سودهای قطره‌چکانی نیستی! حاضر شدی نقدینگی و حاشیه امن را وسط بگذاری تا یک جهش غیرخطی و بزرگ بسازی. از نوسان و عدم قطعیت نمی‌ترسی و دنبال بیشینه کردن بازده هستی.",
+        blindspot: "مدیریت نقدینگی (Runway) در بحران‌ها را جدی بگیر؛ همیشه شانس در لحظه آخر برای نجات تصمیم‌های پرریسک سر نمی‌رسد!",
+        avatar: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="36" r="18" fill="#e2e8f0"/><path d="M22 86 C22 64 78 64 78 86 Z" fill="#0f172a" stroke="#f43f5e" stroke-width="2"/><path d="M35 24 Q52 16 66 26" stroke="#334155" stroke-width="5" fill="none"/><path d="M43 43 Q50 48 57 43" stroke="#0f172a" stroke-width="2.5" fill="none"/></svg>`
+      },
+      {
+        id: "taleb",
+        name: "نسیم نیکلاس طالب (Nassim Taleb)",
+        badge: "طراح سیستم‌های ضدشکننده",
+        pompianBit: "Independent / Barbell Strategist",
+        vector: { risk: 48, independence: 85, horizon: 78, resilience: 95 },
+        desc: "تو استاد مدیریت عدم قطعیت و پادشکنندگی هستی! با استراتژی «هالتر» عمل کردی: بخش اصلی منابع را در جای امن نگه داشتی تا از ورشکستگی مصون بمانی، اما با بخش کوچکی از سرمایه روی فرصت‌های نامتقارن شرط بستی.",
+        blindspot: "در بازارهای بسیار پرشتاب، احتیاط زیاد در حفظ حاشیه امن ممکن است باعث شود سرعت رشدت از رقبای جسورتر کمتر شود.",
+        avatar: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="36" r="18" fill="#cbd5e1"/><path d="M22 86 C22 64 78 64 78 86 Z" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2"/><path d="M34 26 Q50 18 66 26" stroke="#64748b" stroke-width="4" fill="none"/><circle cx="43" cy="35" r="4" stroke="#0f172a" stroke-width="1.5" fill="none"/><circle cx="57" cy="35" r="4" stroke="#0f172a" stroke-width="1.5" fill="none"/></svg>`
+      },
+      {
+        id: "munger",
+        name: "چارلی مانگر (Charlie Munger)",
+        badge: "شکارچی منطقی ارزش",
+        pompianBit: "Preserver (محافظه‌کارِ تحلیلی)",
+        vector: { risk: 25, independence: 88, horizon: 90, resilience: 85 },
+        desc: "تو از مدل‌های ذهنی منطقی برای دوری از اشتباهات بزرگ استفاده می‌کنی! به جای دنبال کردن سودهای هیجانی، روی حفظ اصل سرمایه، حذف ریسک‌های غیرضروری و رشد مرکب آرام و مطمئن تمرکز کردی.",
+        blindspot: "گاهی بیش از حد منتظر «فرصت بی‌نقص و کم‌ریسک» ماندن باعث می‌شود موج‌های رشد جدید را از دست بدهی.",
+        avatar: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="36" r="18" fill="#e2e8f0"/><path d="M22 86 C22 64 78 64 78 86 Z" fill="#1e293b" stroke="#10b981" stroke-width="2"/><rect x="35" y="30" width="13" height="9" rx="2" stroke="#0f172a" stroke-width="2.5" fill="none"/><rect x="52" y="30" width="13" height="9" rx="2" stroke="#0f172a" stroke-width="2.5" fill="none"/></svg>`
+      },
+      {
+        id: "thiel",
+        name: "پیتر تیل (Peter Thiel)",
+        badge: "استراتژیستِ خلاف‌جریان",
+        pompianBit: "Independent (مستقلِ ساختارشکن)",
+        vector: { risk: 78, independence: 95, horizon: 80, resilience: 62 },
+        desc: "تو برعکس جریان جمع حرکت می‌کنی! به جای تقلید از رفتار بقیه در بازار، به دنبال ساختن یک مزیت منحصربه‌فرد هستی و در اوج ترس و تردید دیگران، فرصت‌های پنهان را شکار می‌کنی.",
+        blindspot: "بی‌توجهی مداوم به نظر جمع و هشدارهای محیطی می‌تواند گاهی باعث انزوای تصمیم‌هایت شود؛ تعادل را حفظ کن.",
+        avatar: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="36" r="18" fill="#cbd5e1"/><path d="M22 86 C22 64 78 64 78 86 Z" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/><path d="M35 23 L65 23" stroke="#475569" stroke-width="4"/></svg>`
+      },
+      {
+        id: "dalio",
+        name: "ری دالیو (Ray Dalio)",
+        badge: "مهندسِ تعادل و الگوریتم",
+        pompianBit: "Preserver / Balanced Allocator",
+        vector: { risk: 50, independence: 72, horizon: 80, resilience: 85 },
+        desc: "تو به پول و زندگی مثل یک سیستم مهندسی نگاه می‌کنی! با تنوع‌بخشی هوشمندانه و چیدن سبد متوازن، کاری کردی که در هر شرایط اقتصادی (چه تورم و چه افت بازار) اصل دارایی و آرامشت حفظ شود.",
+        blindspot: "بیش از حد متوازن و محتاط چیدنِ همه‌چیز در سال‌های جوانی می‌تواند سرعت جهش‌های بزرگ مالی را کمی کند کند.",
+        avatar: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="36" r="18" fill="#e2e8f0"/><path d="M22 86 C22 64 78 64 78 86 Z" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/><path d="M34 25 Q50 15 66 25" stroke="#cbd5e1" stroke-width="4" fill="none"/></svg>`
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * ۴. کنترلر اینتروی داستانی (۵ اسلاید)
+     * =========================================================================
+     */
+    let currentIntroIndex = 0;
+
+    function renderIntroSlide() {
+      const slide = INTRO_SLIDES[currentIntroIndex];
+
+      const dotsContainer = document.getElementById('intro-dots');
+      dotsContainer.innerHTML = '';
+      INTRO_SLIDES.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.className = `h-2 rounded-full transition-all cursor-pointer ${idx === currentIntroIndex ? 'w-6 bg-cyan-400' : 'w-2 bg-slate-700 hover:bg-slate-600'}`;
+        dot.onclick = () => {
+          currentIntroIndex = idx;
+          renderIntroSlide();
+        };
+        dotsContainer.appendChild(dot);
+      });
+
+      const contentBox = document.getElementById('intro-slide-content');
+      contentBox.classList.remove('animate-card');
+      void contentBox.offsetWidth;
+      contentBox.classList.add('animate-card');
+
+      document.getElementById('intro-svg').innerHTML = slide.svg;
+      document.getElementById('intro-tag').textContent = slide.tag;
+      document.getElementById('intro-title').textContent = slide.title;
+      document.getElementById('intro-desc').textContent = slide.desc;
+
+      const metaphorBox = document.getElementById('intro-metaphor-box');
+      if (slide.metaphor) {
+        metaphorBox.classList.remove('hidden');
+        document.getElementById('intro-metaphor-text').textContent = slide.metaphor;
+      } else {
+        metaphorBox.classList.add('hidden');
+      }
+
+      const prevBtn = document.getElementById('intro-prev-btn');
+      const nextBtn = document.getElementById('intro-next-btn');
+
+      if (currentIntroIndex === 0) {
+        prevBtn.classList.add('hidden');
+      } else {
+        prevBtn.classList.remove('hidden');
+      }
+
+      if (currentIntroIndex === INTRO_SLIDES.length - 1) {
+        nextBtn.textContent = 'شروع اسپرینت‌ها (۱۳ تصمیم) 🚀';
+        nextBtn.className = 'flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-l from-emerald-400 to-cyan-500 hover:from-emerald-300 hover:to-cyan-400 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-cyan-500/25 transition-all active:scale-95 animate-glow cursor-pointer';
+      } else {
+        nextBtn.textContent = 'ادامه داستان ←';
+        nextBtn.className = 'flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-l from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-slate-950 font-black text-base shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer';
+      }
+    }
+
+    function nextIntroSlide() {
+      if (currentIntroIndex < INTRO_SLIDES.length - 1) {
+        currentIntroIndex++;
+        renderIntroSlide();
+      } else {
+        startGame();
+      }
+    }
+
+    function prevIntroSlide() {
+      if (currentIntroIndex > 0) {
+        currentIntroIndex--;
+        renderIntroSlide();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * ۵. وضعیت بازی و منطق ۱۳ اسپرینت (تضمین اتمام کامل هر ۱۳ مرحله)
+     * =========================================================================
+     */
+    let state = {
+      currentSprintIndex: 0,
+      runway: 100,
+      stability: 50,
+      scores: {
+        risk: 0,
+        independence: 0,
+        horizon: 0,
+        resilience: 0
+      }
+    };
+
+    function startGame() {
+      state = {
+        currentSprintIndex: 0,
+        runway: 100,
+        stability: 50,
+        scores: { risk: 0, independence: 0, horizon: 0, resilience: 0 }
+      };
+
+      document.getElementById('brand-navbar').classList.add('hidden');
+      document.getElementById('intro-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('game-screen').classList.add('flex');
+
+      updateHUD(0, 0);
+      renderSprint();
+    }
+
+    function updateHUD(runwayDelta, stabilityDelta) {
+      const sprintNum = state.currentSprintIndex + 1;
+      document.getElementById('sprint-label').textContent = `اسپرینت ${sprintNum} از ${SPRINTS.length}`;
+      document.getElementById('sprint-progress').style.width = `${(sprintNum / SPRINTS.length) * 100}%`;
+
+      // نمایش بودجه نقد (Runway) - در صورت منفی شدن با رنگ قرمز نمایش داده می‌شود بدون توقف تست
+      const runwayEl = document.getElementById('runway-val');
+      runwayEl.textContent = state.runway;
+      runwayEl.className = `text-lg font-black font-mono ${state.runway <= 15 ? 'text-rose-400' : 'text-emerald-400'}`;
+
+      // پایداری سیستم بین 5% تا 100% نگه داشته می‌شود تا هر ۱۳ اسپرینت کامل انجام شوند
+      state.stability = Math.min(100, Math.max(5, state.stability));
+      const stabEl = document.getElementById('stability-val');
+      const stabBar = document.getElementById('stability-bar');
+      stabEl.textContent = `${state.stability}%`;
+      stabBar.style.width = `${state.stability}%`;
+
+      if (state.stability <= 25) {
+        stabEl.className = 'text-sm font-black text-rose-400 font-mono';
+        stabBar.className = 'bg-rose-500 h-full transition-all duration-500';
+      } else if (state.stability >= 75) {
+        stabEl.className = 'text-sm font-black text-emerald-400 font-mono';
+        stabBar.className = 'bg-emerald-400 h-full transition-all duration-500';
+      } else {
+        stabEl.className = 'text-sm font-black text-amber-400 font-mono';
+        stabBar.className = 'bg-gradient-to-l from-amber-400 to-cyan-400 h-full transition-all duration-500';
+      }
+
+      if (runwayDelta !== 0) showFloatingDelta('runway-delta-container', runwayDelta, 'M');
+      if (stabilityDelta !== 0) showFloatingDelta('stability-delta-container', stabilityDelta, '%');
+    }
+
+    function showFloatingDelta(containerId, delta, suffix) {
+      const container = document.getElementById(containerId);
+      const badge = document.createElement('div');
+      const isPositive = delta > 0;
+      badge.className = `delta-badge font-mono ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`;
+      badge.dir = 'ltr';
+      badge.textContent = `${isPositive ? '+' : ''}${delta}${suffix}`;
+      container.appendChild(badge);
+      setTimeout(() => badge.remove(), 1400);
+    }
+
+    function renderSprint() {
+      const sprint = SPRINTS[state.currentSprintIndex];
+      const card = document.getElementById('story-card');
+
+      card.classList.remove('animate-card');
+      void card.offsetWidth;
+      card.classList.add('animate-card');
+
+      document.getElementById('sprint-badge').textContent = `اسپرینت ${sprint.id} از ${SPRINTS.length}`;
+      document.getElementById('sprint-title').textContent = sprint.title;
+      document.getElementById('sprint-story').textContent = sprint.story;
+      document.getElementById('scene-illustration').innerHTML = SCENE_SVGS[sprint.scene] || '';
+
+      const choicesBox = document.getElementById('choices-container');
+      choicesBox.innerHTML = '';
+
+      sprint.choices.forEach((choice, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn w-full text-right p-3.5 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-slate-100 text-xs sm:text-sm font-medium leading-6 flex items-start gap-3 cursor-pointer shadow-md';
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-bold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
+            ${idx === 0 ? 'الف' : idx === 1 ? 'ب' : 'ج'}
+          </span>
+          <span class="flex-1">${choice.label.replace(/^[ابج]\)\s*/, '')}</span>
+        `;
+        btn.onclick = () => selectChoice(choice);
+        choicesBox.appendChild(btn);
+      });
+    }
+
+    function selectChoice(choice) {
+      state.runway += choice.runwayDelta;
+      state.stability += choice.stabilityDelta;
+
+      state.scores.risk += choice.scores.risk;
+      state.scores.independence += choice.scores.independence;
+      state.scores.horizon += choice.scores.horizon;
+      state.scores.resilience += choice.scores.resilience;
+
+      updateHUD(choice.runwayDelta, choice.stabilityDelta);
+      showFeedbackModal(choice);
+    }
+
+    function showFeedbackModal(choice) {
+      const modal = document.getElementById('feedback-modal');
+      const card = document.getElementById('feedback-card');
+
+      card.classList.remove('animate-card');
+      void card.offsetWidth;
+      card.classList.add('animate-card');
+
+      document.getElementById('feedback-icon').innerHTML = REACTION_SVGS[choice.reaction] || REACTION_SVGS.shield;
+      document.getElementById('feedback-text').textContent = choice.feedback;
+
+      const deltasBox = document.getElementById('feedback-deltas');
+      deltasBox.innerHTML = '';
+
+      const rPill = document.createElement('span');
+      const rPos = choice.runwayDelta >= 0;
+      rPill.className = `px-3 py-1 rounded-full text-xs font-bold font-mono border ${rPos ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30'}`;
+      rPill.dir = 'ltr';
+      rPill.textContent = `Runway: ${choice.runwayDelta > 0 ? '+' : ''}${choice.runwayDelta}M`;
+      deltasBox.appendChild(rPill);
+
+      const sPill = document.createElement('span');
+      const sPos = choice.stabilityDelta >= 0;
+      sPill.className = `px-3 py-1 rounded-full text-xs font-bold font-mono border ${sPos ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}`;
+      sPill.dir = 'ltr';
+      sPill.textContent = `Stability: ${choice.stabilityDelta > 0 ? '+' : ''}${choice.stabilityDelta}%`;
+      deltasBox.appendChild(sPill);
+
+      const nextBtn = document.getElementById('next-btn');
+      if (state.currentSprintIndex >= SPRINTS.length - 1) {
+        nextBtn.textContent = 'مشاهده کارنامه و شخصیت مالی تو 🏆';
+      } else {
+        nextBtn.textContent = 'اسپرینت بعدی ←';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function nextSprint() {
+      document.getElementById('feedback-modal').classList.add('hidden');
+
+      if (state.currentSprintIndex < SPRINTS.length - 1) {
+        state.currentSprintIndex++;
+        renderSprint();
+      } else {
+        showResults();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * ۶. موتور تطبیق برداری (Cosine Similarity) و رندر نمودار راداری SVG
+     * =========================================================================
+     */
+    function normalizeScore(raw, minRaw, maxRaw) {
+      const clamped = Math.min(maxRaw, Math.max(minRaw, raw));
+      return Math.round(((clamped - minRaw) / (maxRaw - minRaw)) * 100);
+    }
+
+    function cosineSimilarity(u, p) {
+      const dot = (u.risk * p.risk) + (u.independence * p.independence) + (u.horizon * p.horizon) + (u.resilience * p.resilience);
+      const magU = Math.sqrt(u.risk ** 2 + u.independence ** 2 + u.horizon ** 2 + u.resilience ** 2);
+      const magP = Math.sqrt(p.risk ** 2 + p.independence ** 2 + p.horizon ** 2 + p.resilience ** 2);
+      if (magU === 0 || magP === 0) return 0;
+      return Math.round((dot / (magU * magP)) * 100);
+    }
+
+    function showResults() {
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('flex');
+      document.getElementById('brand-navbar').classList.remove('hidden');
+
+      const resultScreen = document.getElementById('result-screen');
+      resultScreen.classList.remove('hidden');
+      resultScreen.classList.add('flex');
+
+      // نرمال‌سازی امتیازهای خام ۱۳ اسپرینت به بازه 0 تا 100
+      const userVec = {
+        risk: normalizeScore(state.scores.risk, -34, 46),
+        independence: normalizeScore(state.scores.independence, -6, 26),
+        horizon: normalizeScore(state.scores.horizon, -16, 28),
+        resilience: normalizeScore(state.scores.resilience, -18, 32)
+      };
+
+      // یافتن نزدیک‌ترین شخصیت واقعی با فرمول شباهت کسینوسی
+      let bestPersona = PERSONAS[0];
+      let highestSim = -1;
+
+      PERSONAS.forEach(p => {
+        const sim = cosineSimilarity(userVec, p.vector);
+        if (sim > highestSim) {
+          highestSim = sim;
+          bestPersona = p;
+        }
+      });
+
+      document.getElementById('persona-avatar').innerHTML = bestPersona.avatar;
+      document.getElementById('persona-name').textContent = bestPersona.name;
+      document.getElementById('persona-badge').textContent = bestPersona.badge;
+      document.getElementById('pompian-bit-badge').textContent = `Pompian BIT: ${bestPersona.pompianBit}`;
+      document.getElementById('match-badge').textContent = `تطابق ${highestSim}٪`;
+      document.getElementById('persona-desc').textContent = bestPersona.desc;
+      document.getElementById('persona-blindspot').textContent = bestPersona.blindspot;
+
+      // پر کردن اعداد در کارت تصویر و بخش تحلیل علمی
+      document.getElementById('card-stat-risk').textContent = `${userVec.risk}%`;
+      document.getElementById('card-stat-ind').textContent = `${userVec.independence}%`;
+      document.getElementById('card-stat-hor').textContent = `${userVec.horizon}%`;
+      document.getElementById('card-stat-res').textContent = `${userVec.resilience}%`;
+
+      document.getElementById('detail-risk').textContent = `${userVec.risk}%`;
+      document.getElementById('detail-ind').textContent = `${userVec.independence}%`;
+      document.getElementById('detail-hor').textContent = `${userVec.horizon}%`;
+      document.getElementById('detail-res').textContent = `${userVec.resilience}%`;
+
+      document.getElementById('final-runway').textContent = `${state.runway}M`;
+      document.getElementById('final-stability').textContent = `${state.stability}%`;
+
+      renderRadarSVG(userVec);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderRadarSVG(vec) {
+      const cx = 135;
+      const cy = 108;
+      const maxR = 68;
+
+      const rTop = (vec.horizon / 100) * maxR;
+      const rRight = (vec.risk / 100) * maxR;
+      const rBottom = (vec.resilience / 100) * maxR;
+      const rLeft = (vec.independence / 100) * maxR;
+
+      const pTop = `${cx},${cy - rTop}`;
+      const pRight = `${cx + rRight},${cy}`;
+      const pBottom = `${cx},${cy + rBottom}`;
+      const pLeft = `${cx - rLeft},${cy}`;
+
+      const svgHTML = `
+        <svg viewBox="0 0 270 216" class="w-full h-full">
+          <!-- شبکه‌های تارعنکبوتی -->
+          <polygon points="${cx},${cy - maxR} ${cx + maxR},${cy} ${cx},${cy + maxR} ${cx - maxR},${cy}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+          <polygon points="${cx},${cy - maxR * 0.66} ${cx + maxR * 0.66},${cy} ${cx},${cy + maxR * 0.66} ${cx - maxR * 0.66},${cy}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="1"/>
+          <polygon points="${cx},${cy - maxR * 0.33} ${cx + maxR * 0.33},${cy} ${cx},${cy + maxR * 0.33} ${cx - maxR * 0.33},${cy}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="1"/>
+          
+          <!-- محورهای متقاطع -->
+          <line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+          <line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+
+          <!-- چندضلعی امتیاز کاربر -->
+          <polygon points="${pTop} ${pRight} ${pBottom} ${pLeft}" fill="rgba(6, 182, 212, 0.28)" stroke="#22d3ee" stroke-width="2.5" stroke-linejoin="round"/>
+
+          <!-- نقاط راس -->
+          <circle cx="${cx}" cy="${cy - rTop}" r="4" fill="#10b981"/>
+          <circle cx="${cx + rRight}" cy="${cy}" r="4" fill="#f43f5e"/>
+          <circle cx="${cx}" cy="${cy + rBottom}" r="4" fill="#8b5cf6"/>
+          <circle cx="${cx - rLeft}" cy="${cy}" r="4" fill="#22d3ee"/>
+
+          <!-- برچسب محورها -->
+          <text x="${cx}" y="22" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold">افق بلندمدت</text>
+          <text x="${cx + maxR + 10}" y="${cy + 4}" text-anchor="start" fill="#fda4af" font-size="11" font-weight="bold">جسارت</text>
+          <text x="${cx}" y="198" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="bold">پادشکنندگی</text>
+          <text x="${cx - maxR - 10}" y="${cy + 4}" text-anchor="end" fill="#67e8f9" font-size="11" font-weight="bold">استقلال</text>
+        </svg>
+      `;
+      document.getElementById('radar-svg-container').innerHTML = svgHTML;
+    }
+
+    /**
+     * =========================================================================
+     * ۷. دانلود کارت نتیجه با کیفیت بالا (PNG) و کنترل مودال علمی
+     * =========================================================================
+     */
+    async function downloadResultPNG() {
+      const btn = document.getElementById('download-btn');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span>⏳ در حال ساخت تصویر...</span>';
+      btn.disabled = true;
+
+      try {
+        await document.fonts.ready;
+        const cardElement = document.getElementById('shareable-card');
+        const canvas = await html2canvas(cardElement, {
+          scale: 3,
+          backgroundColor: '#0d1322',
+          useCORS: true,
+          logging: false
+        });
+
+        const link = document.createElement('a');
+        link.download = 'FinSprint-Result.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        showToast('کارت نتیجه با کیفیت بالا دانلود شد! ✅');
+      } catch (err) {
+        showToast('خطا در ساخت تصویر؛ لطفاً دوباره تلاش کنید.');
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    function openScienceModal() {
+      document.getElementById('science-modal').classList.remove('hidden');
+    }
+
+    function closeScienceModal() {
+      document.getElementById('science-modal').classList.add('hidden');
+    }
+
+    function resetGame() {
+      currentIntroIndex = 0;
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('flex');
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('brand-navbar').classList.remove('hidden');
+      document.getElementById('intro-screen').classList.remove('hidden');
+      renderIntroSlide();
+    }
+
+    // مقداردهی اولیه صفحه شروع
+    window.onload = function () {
+      renderIntroSlide();
+    };
+  </script>
+</body>
+</html>
