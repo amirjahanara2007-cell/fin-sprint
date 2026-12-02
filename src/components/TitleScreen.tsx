@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Volume2,
   VolumeX,
   Compass,
@@ -29,8 +31,18 @@ export function TitleScreen({
   onToggleMute,
 }: TitleScreenProps) {
   const [slideIdx, setSlideIdx] = useState(0);
+  const [slideHoverPaused, setSlideHoverPaused] = useState(false);
   const [spotlightIdx, setSpotlightIdx] = useState(0);
   const [autoRotate, setAutoRotate] = useState(true);
+
+  // Auto-advance the 3 intro briefing slides so visitors immediately notice all 3 chapters
+  useEffect(() => {
+    if (slideHoverPaused) return;
+    const timer = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % BRIEFING_SLIDES.length);
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, [slideHoverPaused]);
 
   useEffect(() => {
     if (!autoRotate) return;
@@ -42,6 +54,16 @@ export function TitleScreen({
 
   const activeSlide = BRIEFING_SLIDES[slideIdx];
   const activeLegend = PERSONAS[spotlightIdx];
+
+  const handleNextSlide = () => {
+    soundEngine.playHoverTick();
+    setSlideIdx((prev) => (prev + 1) % BRIEFING_SLIDES.length);
+  };
+
+  const handlePrevSlide = () => {
+    soundEngine.playHoverTick();
+    setSlideIdx((prev) => (prev - 1 + BRIEFING_SLIDES.length) % BRIEFING_SLIDES.length);
+  };
 
   return (
     <div className="min-h-screen w-full flex flex-col justify-between px-4 sm:px-6 lg:px-10 py-4 sm:py-5 max-w-[1380px] mx-auto">
@@ -88,7 +110,7 @@ export function TitleScreen({
         <section className="lg:col-span-7 flex flex-col justify-center">
           <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-400 tracking-wide mb-3">
             <TrendingUp className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>شبیه‌ساز تصمیم‌گیری سرمایه‌گذاری · ۱۳ پرونده‌ی واقعی · بدون جواب غلط</span>
+            <span>شبیه‌ساز تصمیم‌گیری سرمایه‌گذاری · کشف سبک مالی</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-black leading-[1.22] text-white tracking-tight">
@@ -98,13 +120,17 @@ export function TitleScreen({
           </h1>
 
           <p className="text-sm sm:text-base text-slate-300 leading-7 mt-4 max-w-2xl">
-            اینجا هیچ گزینه‌ی غلطی وجود ندارد. در ۱۳ پرونده‌ی حساسِ بازار، پشت میز یک سرمایه‌گذار
-            مقتدر بنشین، با سبک واقعی خودت تصمیم بگیر و ببین کدام اسطوره‌ی دنیای سرمایه هم‌فکر و
+            در ۱۳ پرونده‌ی حساسِ بازار، پشت میز یک سرمایه‌گذار مقتدر بنشین؛ اینجا هیچ گزینه‌ی غلطی
+            وجود ندارد، فقط با سبک واقعی خودت تصمیم بگیر و ببین کدام اسطوره‌ی دنیای سرمایه هم‌فکر و
             هم‌مسیر توست.
           </p>
 
-          {/* 3-Chapter Interactive Briefing Switcher */}
-          <div className="mt-6 bg-[#07140E]/92 border border-emerald-500/22 rounded-2xl p-4 sm:p-5 shadow-[0_24px_70px_-24px_rgba(16,185,129,0.28)]">
+          {/* 3-Chapter Interactive Auto-Advancing Briefing Switcher */}
+          <div
+            onMouseEnter={() => setSlideHoverPaused(true)}
+            onMouseLeave={() => setSlideHoverPaused(false)}
+            className="mt-6 bg-[#07140E]/92 border border-emerald-500/22 rounded-2xl p-4 sm:p-5 shadow-[0_24px_70px_-24px_rgba(16,185,129,0.28)]"
+          >
             <div className="grid grid-cols-3 gap-2 mb-4" role="tablist" aria-label="فصل‌های معرفی بازی">
               {BRIEFING_SLIDES.map((slide, idx) => {
                 const active = idx === slideIdx;
@@ -161,6 +187,52 @@ export function TitleScreen({
                 </div>
               </motion.div>
             </AnimatePresence>
+
+            {/* Explicit Slide Navigation Controls */}
+            <div className="mt-4 pt-3 border-t border-emerald-500/12 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                {BRIEFING_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-label={`رفتن به اسلاید ${idx + 1}`}
+                    onClick={() => {
+                      soundEngine.playHoverTick();
+                      setSlideIdx(idx);
+                    }}
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                      idx === slideIdx
+                        ? 'w-7 bg-emerald-400'
+                        : 'w-2 bg-emerald-500/25 hover:bg-emerald-400/60'
+                    }`}
+                  />
+                ))}
+                <span className="text-[11px] font-mono-num text-slate-400 mr-1.5">
+                  اسلاید {slideIdx + 1} از {BRIEFING_SLIDES.length}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-slide-prev="true"
+                  onClick={handlePrevSlide}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#040B08] hover:bg-emerald-500/15 border border-emerald-500/20 text-xs font-bold text-slate-300 hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>قبلی</span>
+                </button>
+                <button
+                  type="button"
+                  data-slide-next="true"
+                  onClick={handleNextSlide}
+                  className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-bold text-emerald-200 hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <span>اسلاید بعدی</span>
+                  <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Primary Sovereign CTA */}

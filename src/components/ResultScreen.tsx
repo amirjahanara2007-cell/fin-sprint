@@ -8,8 +8,6 @@ import {
   Sparkles,
   AlertTriangle,
   Crosshair,
-  CheckCircle2,
-  CloudUpload,
   Send,
   ExternalLink,
   UserPlus,
@@ -17,10 +15,11 @@ import {
   Pencil,
   Check,
   X,
+  RotateCcw,
 } from 'lucide-react';
 import { ASSOCIATION_CONFIG } from '../config/integration';
 import { validateRegistration } from '../game/engine';
-import type { GameState, MatchResult, SheetSyncStatus } from '../game/types';
+import type { GameState, MatchResult } from '../game/types';
 import { AssociationLogo } from './AssociationLogo';
 import { CaricatureStage } from './CaricatureStage';
 import { BehavioralRadarChart } from './LiveCharts';
@@ -30,9 +29,9 @@ import { exportDossierPng } from '../utils/exportDossierPng';
 interface ResultScreenProps {
   state: GameState;
   match: MatchResult;
-  sheetSyncStatus: SheetSyncStatus;
   isReturningUser?: boolean;
   onUpdatePlayerName: (newFullName: string) => Promise<void> | void;
+  onRetakeAttempt: () => void;
   onNewPlayer: () => void;
   onOpenScience: () => void;
   muted: boolean;
@@ -42,9 +41,9 @@ interface ResultScreenProps {
 export function ResultScreen({
   state,
   match,
-  sheetSyncStatus,
   isReturningUser = false,
   onUpdatePlayerName,
+  onRetakeAttempt,
   onNewPlayer,
   onOpenScience,
   muted,
@@ -53,6 +52,7 @@ export function ResultScreen({
   const [selectedPersonaId, setSelectedPersonaId] = useState(match.persona.id);
   const [downloading, setDownloading] = useState(false);
   const [downloadedOk, setDownloadedOk] = useState(false);
+  const [retakeModalOpen, setRetakeModalOpen] = useState(false);
 
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState(state.player?.fullName ?? '');
@@ -160,6 +160,19 @@ export function ResultScreen({
 
           <button
             type="button"
+            data-open-retake-modal="true"
+            onClick={() => {
+              soundEngine.playHoverTick();
+              setRetakeModalOpen(true);
+            }}
+            className="px-3.5 py-2.5 rounded-xl bg-[#08150F] hover:bg-[#10271D] border border-emerald-500/25 text-xs sm:text-sm font-bold text-emerald-200 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <RotateCcw className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+            <span>آزمون مجدد</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               soundEngine.playHoverTick();
               onNewPlayer();
@@ -182,21 +195,33 @@ export function ResultScreen({
         </div>
       </header>
 
-      {/* Returning-User Single-Attempt Notice */}
+      {/* Returning-User Notice */}
       {isReturningUser && (
         <div
           role="status"
           data-returning-banner="true"
-          className="mt-5 px-4 py-3.5 rounded-2xl bg-emerald-500/12 border border-emerald-400/40 flex items-center gap-3 text-xs sm:text-sm text-emerald-100"
+          className="mt-5 px-4 py-3.5 rounded-2xl bg-emerald-500/12 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-emerald-100"
         >
-          <Lock className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
-          <span>
-            شما قبلاً با شماره‌ی دانشجویی{' '}
-            <strong className="font-mono-num text-white" dir="ltr">
-              {state.player?.studentId}
-            </strong>{' '}
-            در این آزمون شرکت کرده‌اید؛ هر فرد تنها یک‌بار مجاز به شرکت در آزمون است و نتیجه‌ی ثبت‌شده‌ی قبلی شما نمایش داده می‌شود.
-          </span>
+          <div className="flex items-center gap-2.5">
+            <Lock className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+            <span>
+              شما قبلاً با شماره‌ی دانشجویی{' '}
+              <strong className="font-mono-num text-white" dir="ltr">
+                {state.player?.studentId}
+              </strong>{' '}
+              در آزمون شرکت کرده‌اید و کارنامه‌ی ثبت‌شده‌ی شما نمایش داده می‌شود.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playHoverTick();
+              setRetakeModalOpen(true);
+            }}
+            className="text-xs font-extrabold text-emerald-300 hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
+          >
+            درخواست آزمون مجدد ←
+          </button>
         </div>
       )}
 
@@ -411,7 +436,7 @@ export function ResultScreen({
               </div>
             </div>
 
-            {/* Final Sovereign Fund Snapshot + Google Sheets Sync Note */}
+            {/* Final Sovereign Fund Snapshot (clean UI — no backend/sheet sync text) */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-emerald-500/15 text-xs">
               <div className="flex flex-wrap items-center gap-4 text-slate-300">
                 <span>
@@ -432,25 +457,6 @@ export function ResultScreen({
                     {state.alphaClout}
                   </strong>
                 </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                {sheetSyncStatus === 'synced' ? (
-                  <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span className="text-emerald-300">نتیجه در گوگل شیت انجمن ثبت شد</span>
-                  </>
-                ) : sheetSyncStatus === 'syncing' ? (
-                  <>
-                    <CloudUpload className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>در حال ثبت کارنامه...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400/75 shrink-0" />
-                    <span>کارنامه ذخیره شد</span>
-                  </>
-                )}
               </div>
             </div>
           </div>
@@ -573,6 +579,65 @@ export function ResultScreen({
           </button>
         </div>
       </footer>
+      {/* Retake Confirmation Modal (Solid dark scrim, NO backdrop-blur) */}
+      {retakeModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#030806]/90 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="retake-confirm-title"
+          data-retake-modal="true"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+            className="w-full max-w-md bg-[#07150F] border border-emerald-500/35 rounded-3xl p-6 text-right shadow-2xl"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center mb-4">
+              <RotateCcw className="w-6 h-6 text-emerald-300" aria-hidden="true" />
+            </div>
+
+            <h2 id="retake-confirm-title" className="text-lg font-black text-white">
+              تأیید شرکت مجدد در آزمون
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 leading-6 mt-2.5">
+              با شرکت مجدد، نتیجه‌ی جدید به‌صورت کامل{' '}
+              <strong className="text-white">جایگزین کارنامه‌ی قبلی</strong> شماره‌ی دانشجویی{' '}
+              <strong className="font-mono-num text-emerald-300" dir="ltr">
+                {state.player?.studentId}
+              </strong>{' '}
+              خواهد شد و کارنامه‌ی فعلی قابل بازیابی نیست. آیا با مسئولیت خودت مطمئنی که می‌خواهی دوباره
+              آزمون بدهی؟
+            </p>
+
+            <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                data-confirm-retake="true"
+                onClick={() => {
+                  soundEngine.playExecutiveConfirm();
+                  setRetakeModalOpen(false);
+                  onRetakeAttempt();
+                }}
+                className="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#03120B] font-black text-xs sm:text-sm transition-colors cursor-pointer"
+              >
+                بله، با مسئولیت خودم دوباره آزمون می‌دهم
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playHoverTick();
+                  setRetakeModalOpen(false);
+                }}
+                className="py-3 px-4 rounded-xl bg-[#040C08] hover:bg-white/10 border border-emerald-500/20 text-slate-300 hover:text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+              >
+                انصراف
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }

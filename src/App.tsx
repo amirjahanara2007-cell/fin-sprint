@@ -9,7 +9,6 @@ import type {
   GameState,
   MatchResult,
   PlayerProfile,
-  SheetSyncStatus,
   SprintChoice,
   StoredAttemptRecord,
 } from './game/types';
@@ -22,7 +21,6 @@ import { ScienceModal } from './components/ScienceModal';
 import { soundEngine } from './utils/soundEngine';
 import {
   buildSheetPayload,
-  isGoogleSheetConfigured,
   registerPlayerInSheet,
   saveCompletedAttemptLocally,
   submitToGoogleSheet,
@@ -39,7 +37,6 @@ export default function App() {
   const [state, setState] = useState<GameState>(() => createInitialGameState(shouldAutoStart()));
   const [scienceOpen, setScienceOpen] = useState(false);
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
-  const [sheetSyncStatus, setSheetSyncStatus] = useState<SheetSyncStatus>('idle');
   const [isReturningUser, setIsReturningUser] = useState(false);
   const [restoredMatch, setRestoredMatch] = useState<MatchResult | null>(null);
   const submittedRunRef = useRef<boolean>(false);
@@ -61,17 +58,14 @@ export default function App() {
     return evaluateMatchResult(state);
   }, [state, restoredMatch]);
 
-  // Persist completed attempt locally & sync once to Google Sheets when finishing a new run
+  // Silently persist completed attempt locally & overwrite/sync row in Google Sheets
   useEffect(() => {
     if (state.phase !== 'result' || !matchResult || submittedRunRef.current) return;
     submittedRunRef.current = true;
-    setSheetSyncStatus('syncing');
 
     const savedRecord = saveCompletedAttemptLocally(state, matchResult);
     const payload = buildSheetPayload(state, matchResult);
-    void submitToGoogleSheet(payload, savedRecord).then((status) => {
-      setSheetSyncStatus(status);
-    });
+    void submitToGoogleSheet(payload, savedRecord);
   }, [state, matchResult]);
 
   const handleToggleMute = useCallback(() => {
@@ -92,7 +86,6 @@ export default function App() {
     submittedRunRef.current = false;
     setIsReturningUser(false);
     setRestoredMatch(null);
-    setSheetSyncStatus('idle');
     void registerPlayerInSheet(profile);
     // Enter rich 3-chapter Story & Tutorial Briefing before Sprint 1
     setState({
@@ -108,12 +101,8 @@ export default function App() {
 
       let activeRecord = record;
       if (editedFullName && editedFullName !== record.fullName) {
-        setSheetSyncStatus('syncing');
-        const { updatedRecord, syncStatus } = await updateStoredPlayerName(record, editedFullName);
+        const { updatedRecord } = await updateStoredPlayerName(record, editedFullName);
         activeRecord = updatedRecord;
-        setSheetSyncStatus(syncStatus);
-      } else {
-        setSheetSyncStatus(isGoogleSheetConfigured() ? 'synced' : 'pending_config');
       }
 
       setRestoredMatch(activeRecord.match);
@@ -124,6 +113,22 @@ export default function App() {
     },
     [],
   );
+
+  // Confirmed retake from RegistrationScreen tab -> starts fresh run that replaces previous result
+  const handleRetakeFromRegistration = useCallback((profile: PlayerProfile) => {
+    submittedRunRef.current = false;
+    setIsReturningUser(false);
+    setRestoredMatch(null);
+    setState(createInitialGameState(true, profile));
+  }, []);
+
+  // Confirmed retake from ResultScreen modal -> starts fresh run with same player profile
+  const handleRetakeFromResult = useCallback(() => {
+    submittedRunRef.current = false;
+    setIsReturningUser(false);
+    setRestoredMatch(null);
+    setState((prev) => createInitialGameState(true, prev.player));
+  }, []);
 
   const handleStartMissionFromBriefing = useCallback(() => {
     setState((prev) => ({
@@ -143,11 +148,9 @@ export default function App() {
         state,
         match: matchResult,
       };
-      setSheetSyncStatus('syncing');
-      const { updatedRecord, syncStatus } = await updateStoredPlayerName(baseRecord, newFullName);
+      const { updatedRecord } = await updateStoredPlayerName(baseRecord, newFullName);
       setRestoredMatch(updatedRecord.match);
       setState(updatedRecord.state);
-      setSheetSyncStatus(syncStatus);
     },
     [state, matchResult],
   );
@@ -164,7 +167,6 @@ export default function App() {
     submittedRunRef.current = false;
     setIsReturningUser(false);
     setRestoredMatch(null);
-    setSheetSyncStatus('idle');
     setState({
       ...createInitialGameState(false, null),
       phase: 'register',
@@ -175,7 +177,6 @@ export default function App() {
     submittedRunRef.current = false;
     setIsReturningUser(false);
     setRestoredMatch(null);
-    setSheetSyncStatus('idle');
     setState(createInitialGameState(false, null));
   }, []);
 
@@ -194,6 +195,7 @@ export default function App() {
         <RegistrationScreen
           onCompleteNew={handleCompleteNewRegistration}
           onCompleteReturning={handleCompleteReturningRegistration}
+          onRetakeReturning={handleRetakeFromRegistration}
           onBack={handleExitToTitle}
           onOpenScience={() => setScienceOpen(true)}
           muted={muted}
@@ -227,9 +229,9 @@ export default function App() {
         <ResultScreen
           state={state}
           match={matchResult}
-          sheetSyncStatus={sheetSyncStatus}
           isReturningUser={isReturningUser}
           onUpdatePlayerName={handleUpdatePlayerNameOnResult}
+          onRetakeAttempt={handleRetakeFromResult}
           onNewPlayer={handleNewPlayer}
           onOpenScience={() => setScienceOpen(true)}
           muted={muted}
